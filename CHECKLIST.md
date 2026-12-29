@@ -37,8 +37,8 @@ A box is ticked only after the behaviour was seen working, by a test or in the r
 - [x] Paginated trade history, visible to its owner only
 
 ## 5. Settlement
-- [ ] Scheduled job pays out from real resolutions, including fractional payouts
-- [ ] Running it twice, or in parallel, pays once
+- [x] Scheduled job pays out from real resolutions, including fractional payouts
+- [x] Running it twice, or in parallel, pays once
 
 ## 6. Analytics
 - [ ] Win rate

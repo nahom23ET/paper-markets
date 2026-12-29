@@ -65,6 +65,36 @@ function Positions() {
   )
 }
 
+function Payouts() {
+  const [page, setPage] = useState(0)
+  const result = usePaged('payouts', page)
+  return (
+    <PagedPanel title="Settled markets" result={result} page={page} onPage={setPage}
+      empty="Markets you hold until the result is known appear here.">
+      {(items) => (
+        <Table label="Settled markets">
+          <thead>
+            <tr><Th>Time</Th><Th>Market</Th><Th>Side</Th><Th right>Shares</Th><Th right>Cost</Th><Th right>Paid out</Th><Th right>Profit</Th></tr>
+          </thead>
+          <tbody>
+            {items.map((p) => (
+              <tr key={p.marketId + p.outcome}>
+                <Td><span className="text-muted whitespace-nowrap">{formatDateTime(p.createdAt)}</span></Td>
+                <Td><MarketLink item={p} /></Td>
+                <Td><span className={p.outcome === 'YES' ? 'text-yes' : 'text-no'}>{p.outcomeLabel}</span></Td>
+                <Td right>{formatQuantity(p.quantity)}</Td>
+                <Td right>{formatCredits(p.cost)}</Td>
+                <Td right>{formatCredits(p.amount)}</Td>
+                <Td right><span className={profitClass(p.realizedPnl)}>{formatSigned(p.realizedPnl)}</span></Td>
+              </tr>
+            ))}
+          </tbody>
+        </Table>
+      )}
+    </PagedPanel>
+  )
+}
+
 function History() {
   const [page, setPage] = useState(0)
   const result = usePaged('trades', page)
@@ -114,6 +144,7 @@ export default function PortfolioPage() {
         </dl>
       )}
       <Positions />
+      <Payouts />
       <History />
     </div>
   )

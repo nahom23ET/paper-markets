@@ -13,6 +13,10 @@ test('shows value, positions and history', async () => {
       marketId: 1, title: 'Will it rain?', outcomeLabel: 'Yes', marketStatus: 'OPEN', outcome: 'YES', quantity: 50,
       averagePrice: 0.42, cost: 21, markPrice: 0.4, value: 20, unrealizedPnl: -1,
     }]),
+    'GET /portfolio/payouts': () => page([{
+      marketId: 2, title: 'Did it snow?', outcomeLabel: 'No', outcome: 'NO', quantity: 10, cost: 6, payoutPrice: 1,
+      amount: 10, realizedPnl: 4, createdAt: '2026-12-29T00:00:00Z',
+    }]),
     'GET /portfolio/trades': () => page([{
       id: 3, marketId: 1, title: 'Will it rain?', outcomeLabel: 'Yes', outcome: 'YES', side: 'SELL', quantity: 50,
       price: 0.45, amount: 22.5, realizedPnl: 1.5, createdAt: '2026-12-29T00:00:00Z',
@@ -22,6 +26,8 @@ test('shows value, positions and history', async () => {
   expect(await screen.findByText('9,997.00')).toBeInTheDocument()
   const positions = await screen.findByRole('region', { name: 'Open positions' })
   expect(within(positions).getByText('-1.00')).toHaveClass('text-no')
+  const settled = await screen.findByRole('region', { name: 'Settled markets' })
+  expect(within(settled).getByText('+4.00')).toHaveClass('text-yes')
   const history = await screen.findByRole('region', { name: 'Trade history' })
   expect(within(history).getByText('+22.50')).toBeInTheDocument()
 })

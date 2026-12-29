@@ -1,6 +1,7 @@
 package com.papermarkets.portfolio;
 
 import com.papermarkets.common.PageResponse;
+import com.papermarkets.portfolio.dto.PayoutResponse;
 import com.papermarkets.portfolio.dto.PortfolioSummary;
 import com.papermarkets.portfolio.dto.PositionResponse;
 import com.papermarkets.portfolio.dto.TradeHistoryItem;
@@ -55,6 +56,29 @@ public class PortfolioService {
             .list();
     long total =
         jdbc.sql("SELECT count(*) FROM trades WHERE user_id = ?")
+            .param(userId)
+            .query(Long.class)
+            .single();
+    return PageResponse.of(items, page, size, total);
+  }
+
+  public PageResponse<PayoutResponse> payouts(long userId, int page, int size) {
+    List<PayoutResponse> items =
+        jdbc.sql(
+                """
+                SELECT p.market_id, m.title, p.outcome, p.quantity, p.cost, p.payout_price, p.amount,
+                       CASE p.outcome WHEN 'YES' THEN m.yes_label ELSE m.no_label END AS outcome_label,
+                       p.realized_pnl, p.created_at
+                FROM payouts p JOIN markets m ON m.id = p.market_id
+                WHERE p.user_id = :userId ORDER BY p.id DESC LIMIT :size OFFSET :offset
+                """)
+            .param("userId", userId)
+            .param("size", size)
+            .param("offset", (long) page * size)
+            .query(PayoutResponse.class)
+            .list();
+    long total =
+        jdbc.sql("SELECT count(*) FROM payouts WHERE user_id = ?")
             .param(userId)
             .query(Long.class)
             .single();
