@@ -9,7 +9,7 @@ A box is ticked only after the behaviour was seen working, by a test or in the r
 - [x] Frontend checks: ESLint, Vitest, production build
 - [x] GitHub Actions workflow written (backend, frontend, secret scan)
 - [x] Private GitHub repository `paper-markets` created and pushed
-- [ ] GitHub Actions run is green
+- [x] GitHub Actions run is green
 
 ## 1. Market data
 - [x] Polymarket and Kalshi adapters behind one interface, read-only
@@ -21,9 +21,9 @@ A box is ticked only after the behaviour was seen working, by a test or in the r
 - [x] Market list in the UI
 
 ## 2. Auth
-- [ ] Sign up, login, logout with server-side sessions
-- [ ] 10,000 starting credits written through the ledger, exactly once
-- [ ] BCrypt, CSRF protection, session id changes at login, rate limits
+- [x] Sign up, login, logout with server-side sessions
+- [x] 10,000 starting credits written through the ledger, exactly once
+- [x] BCrypt, CSRF protection, session id changes at login, rate limits
 
 ## 3. Trading
 - [ ] Price chart, order book and trade ticket

@@ -1,22 +1,22 @@
 package com.papermarkets.common;
 
-import jakarta.servlet.http.HttpServletResponse;
-import java.io.IOException;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ProblemDetail;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfTokenRepository;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
+import org.springframework.session.web.http.CookieSerializer;
+import org.springframework.session.web.http.DefaultCookieSerializer;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -35,7 +35,9 @@ public class SecurityConfig {
   }
 
   @Bean
-  SecurityFilterChain api(HttpSecurity http, SecurityContextRepository contexts) throws Exception {
+  SecurityFilterChain api(
+      HttpSecurity http, SecurityContextRepository contexts, CsrfTokenRepository csrfTokens)
+      throws Exception {
     return http.authorizeHttpRequests(auth ->
             auth.requestMatchers("/actuator/health/**")
                 .permitAll()
@@ -55,7 +57,7 @@ public class SecurityConfig {
                 .permitAll()
                 .anyRequest()
                 .authenticated())
-        .csrf(csrf -> csrf.spa())
+        .csrf(csrf -> csrf.spa().csrfTokenRepository(csrfTokens))
         .cors(cors -> {})
         .securityContext(ctx -> ctx.securityContextRepository(contexts))
         .formLogin(form -> form.disable())
@@ -72,21 +74,44 @@ public class SecurityConfig {
         .exceptionHandling(errors ->
             errors
                 .authenticationEntryPoint((request, response, ex) ->
-                    write(
+                    Problems.write(
                         response,
                         Problems.of(
-                            HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED", "Please log in first.")))
+                            HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED", "Please log in first."),
+                        json))
                 .accessDeniedHandler((request, response, ex) ->
-                    write(
+                    Problems.write(
                         response,
                         Problems.of(
-                            HttpStatus.FORBIDDEN, "FORBIDDEN", "This request is not allowed."))))
+                            HttpStatus.FORBIDDEN, "FORBIDDEN", "This request is not allowed."),
+                        json)))
         .build();
   }
 
   @Bean
   SecurityContextRepository securityContextRepository() {
     return new HttpSessionSecurityContextRepository();
+  }
+
+  /** Readable by our own scripts on purpose: the frontend copies it into a request header. */
+  @Bean
+  CsrfTokenRepository csrfTokenRepository(@Value("${app.cookie-secure}") boolean secure) {
+    CookieCsrfTokenRepository repository = CookieCsrfTokenRepository.withHttpOnlyFalse();
+    repository.setCookiePath("/");
+    repository.setCookieCustomizer(cookie -> cookie.secure(secure).sameSite("Lax"));
+    return repository;
+  }
+
+  /** The session id is out of reach for scripts and is only sent over HTTPS (or to localhost). */
+  @Bean
+  CookieSerializer sessionCookie(@Value("${app.cookie-secure}") boolean secure) {
+    DefaultCookieSerializer cookie = new DefaultCookieSerializer();
+    cookie.setCookieName("PM_SESSION");
+    cookie.setUseHttpOnlyCookie(true);
+    cookie.setUseSecureCookie(secure);
+    cookie.setSameSite("Lax");
+    cookie.setCookiePath("/");
+    return cookie;
   }
 
   @Bean
@@ -105,11 +130,5 @@ public class SecurityConfig {
     UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
     source.registerCorsConfiguration("/api/**", config);
     return source;
-  }
-
-  private void write(HttpServletResponse response, ProblemDetail problem) throws IOException {
-    response.setStatus(problem.getStatus());
-    response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
-    response.getOutputStream().write(json.writeValueAsBytes(problem));
   }
 }

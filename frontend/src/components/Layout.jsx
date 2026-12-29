@@ -1,6 +1,39 @@
-import { NavLink, Outlet } from 'react-router'
+import { Link, NavLink, Outlet } from 'react-router'
+import { useAuthAction, useMe } from '../lib/auth.js'
+import { formatCredits } from '../lib/format.js'
 
 const LINKS = [['/', 'Markets']]
+
+function AccountMenu() {
+  const me = useMe()
+  const logout = useAuthAction('logout')
+  if (me.isPending) return null
+  if (!me.data) {
+    return (
+      <div className="flex items-center gap-2 text-sm font-semibold">
+        <Link to="/login" className="px-3 py-1.5">
+          Log in
+        </Link>
+        <Link to="/signup" className="bg-brand text-ink rounded-lg px-3 py-1.5">
+          Sign up
+        </Link>
+      </div>
+    )
+  }
+  return (
+    <div className="flex items-center gap-4 text-sm">
+      <div className="text-right leading-tight">
+        <div className="text-muted text-xs">{me.data.username}</div>
+        <div className="font-semibold" data-testid="balance">
+          {formatCredits(me.data.balance)} credits
+        </div>
+      </div>
+      <button type="button" onClick={() => logout.mutate()} className="text-muted hover:text-text">
+        Log out
+      </button>
+    </div>
+  )
+}
 
 export default function Layout() {
   return (
@@ -26,6 +59,9 @@ export default function Layout() {
               </NavLink>
             ))}
           </nav>
+          <div className="ml-auto">
+            <AccountMenu />
+          </div>
         </div>
       </header>
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6">

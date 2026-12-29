@@ -27,11 +27,11 @@ export default function MarketCard({ market, quote }) {
         </div>
       </div>
       <div className="mt-auto grid grid-cols-2 gap-2 pt-4 text-sm font-semibold">
-        <Link to={url + '?outcome=YES'} className="bg-yes/15 text-yes hover:bg-yes/25 truncate rounded-lg px-2 py-2 text-center">
-          {market.yesLabel} {formatPrice(prices.yes)}
+        <Link to={url + '?outcome=YES'} className="bg-yes/15 text-yes hover:bg-yes/25 flex justify-center gap-1 rounded-lg px-2 py-2">
+          <span className="truncate">{market.yesLabel}</span> <span>{formatPrice(prices.yes)}</span>
         </Link>
-        <Link to={url + '?outcome=NO'} className="bg-no/15 text-no hover:bg-no/25 truncate rounded-lg px-2 py-2 text-center">
-          {market.noLabel} {formatPrice(prices.no)}
+        <Link to={url + '?outcome=NO'} className="bg-no/15 text-no hover:bg-no/25 flex justify-center gap-1 rounded-lg px-2 py-2">
+          <span className="truncate">{market.noLabel}</span> <span>{formatPrice(prices.no)}</span>
         </Link>
       </div>
       <div className="text-muted mt-3 flex justify-between text-xs">

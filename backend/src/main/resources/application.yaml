@@ -1,6 +1,9 @@
 spring:
   application:
     name: paper-markets
+  autoconfigure:
+    # We have our own users, so Boot must not create one with a generated password.
+    exclude: org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration
   threads:
     virtual:
       enabled: true
@@ -31,15 +34,6 @@ server:
   error:
     include-message: never
     include-stacktrace: never
-  servlet:
-    session:
-      timeout: 7d
-      cookie:
-        name: PM_SESSION
-        http-only: true
-        secure: ${COOKIE_SECURE:true}
-        same-site: lax
-        path: /
 
 management:
   endpoints:
@@ -59,9 +53,15 @@ springdoc:
     path: /api/v1/docs
 
 app:
+  cookie-secure: ${COOKIE_SECURE:true}
   frontend-origin: ${FRONTEND_ORIGIN:http://localhost:5173}
   jobs:
     enabled: true
+  rate-limit:
+    requests-per-minute: ${RATE_LIMIT_REQUESTS:600}
+    logins-per-minute: ${RATE_LIMIT_LOGINS:10}
+    signups-per-hour: ${RATE_LIMIT_SIGNUPS:10}
+    trades-per-minute: ${RATE_LIMIT_TRADES:60}
   providers:
     connect-timeout: 3s
     read-timeout: 6s

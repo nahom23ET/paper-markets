@@ -27,6 +27,13 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
   private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
+  @ExceptionHandler(RateLimitedException.class)
+  ResponseEntity<ProblemDetail> handleRateLimit(RateLimitedException ex) {
+    return ResponseEntity.status(ex.status())
+        .header(HttpHeaders.RETRY_AFTER, Long.toString(ex.retryAfterSeconds()))
+        .body(Problems.of(ex.status(), ex.code(), ex.getMessage()));
+  }
+
   @ExceptionHandler(ApiException.class)
   ResponseEntity<ProblemDetail> handleApi(ApiException ex) {
     return respond(Problems.of(ex.status(), ex.code(), ex.getMessage()));

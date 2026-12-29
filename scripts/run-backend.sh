@@ -6,4 +6,7 @@ set -a
 . ./.env
 set +a
 export DATABASE_PASSWORD="$POSTGRES_PASSWORD"
-exec java -jar backend/target/backend.jar "$@"
+# Windows locks a running jar, so run a copy and keep builds working.
+mkdir -p backend/target/run
+cp backend/target/backend.jar backend/target/run/backend.jar
+exec java -jar backend/target/run/backend.jar "$@"

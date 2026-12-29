@@ -32,3 +32,7 @@ export const market = (extra = {}) => ({
   status: 'OPEN', yesBid: 0.4, yesAsk: 0.42, lastPrice: 0.41, volume24h: 1234, closesAt: '2027-01-01T00:00:00Z',
   ...extra,
 })
+
+export const guest = () => [401, { code: 'UNAUTHENTICATED', detail: 'Please log in first.' }]
+
+export const me = (extra = {}) => ({ username: 'alice', balance: 10000, practiceAvailable: 10000, ...extra })

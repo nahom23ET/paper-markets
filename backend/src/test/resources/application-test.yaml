@@ -1,3 +1,8 @@
 app:
   jobs:
     enabled: false
+  rate-limit:
+    requests-per-minute: 100000
+    logins-per-minute: 100
+    signups-per-hour: 100000
+    trades-per-minute: 100000
