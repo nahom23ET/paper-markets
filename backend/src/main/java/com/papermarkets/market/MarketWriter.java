@@ -1,11 +1,14 @@
 package com.papermarkets.market;
 
+import com.papermarkets.market.OrderBook.Level;
 import java.sql.Types;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
@@ -37,8 +40,10 @@ public class MarketWriter {
           yes_token = EXCLUDED.yes_token,
           series_ticker = COALESCE(EXCLUDED.series_ticker, markets.series_ticker),
           status = EXCLUDED.status,
-          yes_bid = EXCLUDED.yes_bid,
-          yes_ask = EXCLUDED.yes_ask,
+          yes_bid = CASE WHEN markets.quoted_at > now() - interval '1 minute'
+              THEN markets.yes_bid ELSE EXCLUDED.yes_bid END,
+          yes_ask = CASE WHEN markets.quoted_at > now() - interval '1 minute'
+              THEN markets.yes_ask ELSE EXCLUDED.yes_ask END,
           last_price = EXCLUDED.last_price,
           volume_24h = EXCLUDED.volume_24h,
           volume_total = EXCLUDED.volume_total,
@@ -48,6 +53,15 @@ public class MarketWriter {
           resolved_at = EXCLUDED.resolved_at,
           synced_at = EXCLUDED.synced_at
       WHERE markets.status <> 'RESOLVED'
+      """;
+
+  /** Skips rows that would not change, unless their time is about to run out. */
+  private static final String UPDATE_QUOTE =
+      """
+      UPDATE markets SET yes_bid = :yesBid, yes_ask = :yesAsk, quoted_at = now()
+      WHERE id = :id AND status = 'OPEN'
+        AND (yes_bid IS DISTINCT FROM :yesBid OR yes_ask IS DISTINCT FROM :yesAsk
+          OR quoted_at IS NULL OR quoted_at < now() - interval '15 seconds')
       """;
 
   private final NamedParameterJdbcTemplate jdbc;
@@ -67,6 +81,27 @@ public class MarketWriter {
     if (rows.length > 0) {
       jdbc.batchUpdate(UPSERT, rows);
     }
+  }
+
+  @Transactional
+  public void updateQuotes(Collection<Market> markets, Map<Long, OrderBook> books) {
+    // The same order as upsert, for the same reason.
+    MapSqlParameterSource[] rows =
+        markets.stream()
+            .filter(m -> books.containsKey(m.getId()))
+            .sorted(Comparator.comparing(Market::getSource).thenComparing(Market::getExternalId))
+            .map(m -> quote(m.getId(), books.get(m.getId())))
+            .toArray(MapSqlParameterSource[]::new);
+    if (rows.length > 0) {
+      jdbc.batchUpdate(UPDATE_QUOTE, rows);
+    }
+  }
+
+  private static MapSqlParameterSource quote(long id, OrderBook book) {
+    return new MapSqlParameterSource()
+        .addValue("id", id)
+        .addValue("yesBid", book.bestBid().map(Level::price).orElse(null), Types.NUMERIC)
+        .addValue("yesAsk", book.bestAsk().map(Level::price).orElse(null), Types.NUMERIC);
   }
 
   private static MapSqlParameterSource parameters(MarketSnapshot m) {

@@ -19,4 +19,14 @@ public interface MarketRepository
       order by m.syncedAt
       """)
   List<Market> findStale(MarketSource source, Instant before, Limit limit);
+
+  /** Unresolved markets in which somebody still holds shares. */
+  @Query(
+      value =
+          """
+          SELECT * FROM markets m WHERE m.status <> 'RESOLVED'
+            AND EXISTS (SELECT 1 FROM positions p WHERE p.market_id = m.id AND p.quantity > 0)
+          """,
+      nativeQuery = true)
+  List<Market> findHeld();
 }

@@ -62,6 +62,10 @@ public class Market {
     return new MarketRef(externalId, yesToken, seriesTicker);
   }
 
+  public boolean isOpen() {
+    return status == MarketStatus.OPEN;
+  }
+
   public Long getId() {
     return id;
   }

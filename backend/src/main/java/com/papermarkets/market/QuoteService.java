@@ -28,13 +28,15 @@ public class QuoteService {
   private record HistoryKey(long marketId, HistoryRange range) {}
 
   private final Map<MarketSource, MarketDataProvider> providers = new EnumMap<>(MarketSource.class);
+  private final MarketWriter writer;
   private final Clock clock;
   private final Cache<Long, OrderBook> books =
       Caffeine.newBuilder().maximumSize(2_000).expireAfterWrite(Duration.ofMinutes(10)).build();
   private final Cache<HistoryKey, List<PricePoint>> history =
       Caffeine.newBuilder().maximumSize(500).expireAfterWrite(Duration.ofSeconds(60)).build();
 
-  QuoteService(List<MarketDataProvider> providers, Clock clock) {
+  QuoteService(List<MarketDataProvider> providers, MarketWriter writer, Clock clock) {
+    this.writer = writer;
     providers.forEach(p -> this.providers.put(p.source(), p));
     this.clock = clock;
   }
@@ -79,6 +81,7 @@ public class QuoteService {
           }
         });
     books.putAll(fresh);
+    writer.updateQuotes(markets, fresh);
     return fresh;
   }
 
@@ -96,10 +99,15 @@ public class QuoteService {
   }
 
   private OrderBook fetch(Market market) {
-    return providers
-        .get(market.getSource())
-        .fetchOrderBooks(List.of(market.ref()))
-        .get(market.getExternalId());
+    OrderBook book =
+        providers
+            .get(market.getSource())
+            .fetchOrderBooks(List.of(market.ref()))
+            .get(market.getExternalId());
+    if (book != null) {
+      writer.updateQuotes(List.of(market), Map.of(market.getId(), book));
+    }
+    return book;
   }
 
   private boolean isOlderThan(OrderBook book, Duration age) {

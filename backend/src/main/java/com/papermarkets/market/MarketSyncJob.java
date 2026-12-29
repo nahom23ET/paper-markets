@@ -16,8 +16,16 @@ class MarketSyncJob {
 
   private final MarketSyncService sync;
   private final PriceStreamService stream;
+  private final QuoteService quotes;
+  private final MarketRepository markets;
 
-  MarketSyncJob(MarketSyncService sync, PriceStreamService stream) {
+  MarketSyncJob(
+      MarketSyncService sync,
+      PriceStreamService stream,
+      QuoteService quotes,
+      MarketRepository markets) {
+    this.quotes = quotes;
+    this.markets = markets;
     this.sync = sync;
     this.stream = stream;
   }
@@ -44,6 +52,12 @@ class MarketSyncJob {
   @Scheduled(fixedDelay = 3, timeUnit = TimeUnit.SECONDS)
   void prices() {
     stream.publishChanges();
+  }
+
+  /** Keeps portfolios and the leaderboard close to the real prices. */
+  @Scheduled(initialDelay = 20, fixedDelay = 20, timeUnit = TimeUnit.SECONDS)
+  void heldMarkets() {
+    quotes.refresh(markets.findHeld().stream().filter(Market::isOpen).toList());
   }
 
   @Scheduled(fixedDelay = 15, timeUnit = TimeUnit.SECONDS)

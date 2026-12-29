@@ -33,8 +33,8 @@ A box is ticked only after the behaviour was seen working, by a test or in the r
 - [x] Concurrent trades cannot overspend
 
 ## 4. Portfolio
-- [ ] Positions with average cost, value, unrealized and realized profit and loss
-- [ ] Paginated trade history, visible to its owner only
+- [x] Positions with average cost, value, unrealized and realized profit and loss
+- [x] Paginated trade history, visible to its owner only
 
 ## 5. Settlement
 - [ ] Scheduled job pays out from real resolutions, including fractional payouts

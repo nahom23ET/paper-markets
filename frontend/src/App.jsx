@@ -2,10 +2,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useState } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router'
 import Layout from './components/Layout.jsx'
+import RequireLogin from './components/RequireLogin.jsx'
 import AuthPage from './pages/AuthPage.jsx'
 import MarketPage from './pages/MarketPage.jsx'
 import MarketsPage from './pages/MarketsPage.jsx'
 import NotFoundPage from './pages/NotFoundPage.jsx'
+import PortfolioPage from './pages/PortfolioPage.jsx'
 
 const createClient = () =>
   new QueryClient({
@@ -29,6 +31,9 @@ export default function App() {
             <Route path="markets/:id" element={<MarketPage />} />
             <Route path="login" element={<AuthPage key="login" mode="login" />} />
             <Route path="signup" element={<AuthPage key="signup" mode="signup" />} />
+            <Route element={<RequireLogin />}>
+              <Route path="portfolio" element={<PortfolioPage />} />
+            </Route>
             <Route path="*" element={<NotFoundPage />} />
           </Route>
         </Routes>

@@ -72,3 +72,14 @@ export function Pager({ page, totalPages, onPage }) {
     </nav>
   )
 }
+
+/** Use inside a <dl>. */
+export function Stat({ label, value, tone = '', hint }) {
+  return (
+    <div className="bg-panel border-line rounded-xl border p-4">
+      <dt className="text-muted text-sm">{label}</dt>
+      <dd className={'mt-1 text-2xl font-semibold ' + tone}>{value}</dd>
+      {hint && <dd className="text-muted mt-1 text-xs">{hint}</dd>}
+    </div>
+  )
+}

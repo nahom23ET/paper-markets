@@ -1,7 +1,9 @@
 package com.papermarkets.portfolio;
 
 import com.papermarkets.common.PageResponse;
+import com.papermarkets.portfolio.dto.PortfolioSummary;
 import com.papermarkets.portfolio.dto.PositionResponse;
+import com.papermarkets.portfolio.dto.TradeHistoryItem;
 import java.util.List;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
@@ -16,6 +18,47 @@ public class PortfolioService {
 
   PortfolioService(JdbcClient jdbc) {
     this.jdbc = jdbc;
+  }
+
+  public PortfolioSummary summary(long userId) {
+    return jdbc.sql(
+            """
+            SELECT a.balance AS cash, p.value AS positions_value, a.balance + p.value AS equity,
+                   p.value - p.cost AS unrealized_pnl, p.realized AS realized_pnl
+            FROM accounts a
+            CROSS JOIN (
+                SELECT COALESCE(sum(value), 0) AS value, COALESCE(sum(cost), 0) AS cost,
+                       COALESCE(sum(realized_pnl), 0) AS realized
+                FROM position_values WHERE user_id = :userId
+            ) p
+            WHERE a.user_id = :userId AND a.kind = 'MAIN'
+            """)
+        .param("userId", userId)
+        .query(PortfolioSummary.class)
+        .single();
+  }
+
+  public PageResponse<TradeHistoryItem> trades(long userId, int page, int size) {
+    List<TradeHistoryItem> items =
+        jdbc.sql(
+                """
+                SELECT t.id, t.market_id, m.title, t.outcome, t.side, t.quantity, t.price, t.amount,
+                       CASE t.outcome WHEN 'YES' THEN m.yes_label ELSE m.no_label END AS outcome_label,
+                       t.realized_pnl, t.created_at
+                FROM trades t JOIN markets m ON m.id = t.market_id
+                WHERE t.user_id = :userId ORDER BY t.id DESC LIMIT :size OFFSET :offset
+                """)
+            .param("userId", userId)
+            .param("size", size)
+            .param("offset", (long) page * size)
+            .query(TradeHistoryItem.class)
+            .list();
+    long total =
+        jdbc.sql("SELECT count(*) FROM trades WHERE user_id = ?")
+            .param(userId)
+            .query(Long.class)
+            .single();
+    return PageResponse.of(items, page, size, total);
   }
 
   public PageResponse<PositionResponse> positions(long userId, Long marketId, int page, int size) {
