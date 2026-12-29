@@ -68,6 +68,18 @@ class JobsIT {
   }
 
   @Test
+  void aSleepingServerCatchesUpAsSoonAsSomebodyVisits() throws Exception {
+    Jobs jobs = new Jobs(true, activity, jdbc);
+    Jobs.Task task = () -> jobs.run(name, GAP, runs::incrementAndGet);
+    SleepingServerJob job = new SleepingServerJob(jobs, List.of(task));
+    job.catchUp();
+    assertThat(runs).hasValue(0);
+    duringARequest(job::catchUp);
+    duringARequest(job::catchUp);
+    assertThat(runs).hasValue(1);
+  }
+
+  @Test
   void severalServersStartAJobOnce() throws Exception {
     Jobs jobs = new Jobs(true, activity, jdbc);
     try (ExecutorService servers = Executors.newFixedThreadPool(8)) {

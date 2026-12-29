@@ -13,16 +13,49 @@ function csrfToken() {
   return match ? decodeURIComponent(match[1]) : null
 }
 
+// The host puts a quiet server to sleep after 5 minutes. Every request to a sleeping server would
+// start its own copy, so one goes first and the others wait for its answer.
+const AWAKE_FOR = 4 * 60_000
+let lastAnswer = -Infinity
+let starting = null
+
+async function send(url, options) {
+  while (starting) await starting
+  if (performance.now() - lastAnswer < AWAKE_FOR) {
+    const response = await fetch(url, options)
+    lastAnswer = performance.now()
+    return response
+  }
+  let done
+  starting = new Promise((resolve) => (done = resolve))
+  try {
+    const response = await fetch(url, options)
+    lastAnswer = performance.now()
+    return response
+  } finally {
+    starting = null
+    done()
+  }
+}
+
+/** Resolves once the server is awake. Costs nothing when it answered recently. */
+export async function serverAwake() {
+  while (starting) await starting
+  if (performance.now() - lastAnswer >= AWAKE_FOR) {
+    await send('/api/v1/auth/csrf', { credentials: 'same-origin' }).catch(() => {})
+  }
+}
+
 async function request(method, path, { body, headers = {}, signal } = {}) {
   if (method !== 'GET') {
     // The server hands out the token in a readable cookie. Fetch it once if it is missing.
-    if (!csrfToken()) await fetch('/api/v1/auth/csrf', { credentials: 'same-origin' })
+    if (!csrfToken()) await send('/api/v1/auth/csrf', { credentials: 'same-origin' })
     headers = { ...headers, 'X-XSRF-TOKEN': csrfToken() ?? '' }
   }
   if (body !== undefined) headers = { ...headers, 'Content-Type': 'application/json' }
   let response
   try {
-    response = await fetch('/api/v1' + path, {
+    response = await send('/api/v1' + path, {
       method,
       headers,
       signal,
