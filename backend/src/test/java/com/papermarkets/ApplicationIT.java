@@ -66,6 +66,23 @@ class ApplicationIT {
   }
 
   @Test
+  void onlyTheDocsPageMayRunItsOwnScripts() throws Exception {
+    mvc.perform(get("/api/v1/swagger-ui/index.html"))
+        .andExpect(status().isOk())
+        .andExpect(
+            header()
+                .string(
+                    "Content-Security-Policy",
+                    org.hamcrest.Matchers.startsWith("default-src 'self'; style-src")));
+    mvc.perform(get("/api/v1/markets"))
+        .andExpect(
+            header()
+                .string(
+                    "Content-Security-Policy",
+                    org.hamcrest.Matchers.startsWith("default-src 'none'")));
+  }
+
+  @Test
   void corsRejectsOtherOrigins() throws Exception {
     mvc.perform(get("/actuator/health").header("Origin", "https://evil.example"))
         .andExpect(header().doesNotExist("Access-Control-Allow-Origin"));

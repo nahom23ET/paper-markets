@@ -3,11 +3,13 @@ package com.papermarkets.market;
 import com.papermarkets.common.ApiException;
 import com.papermarkets.market.dto.QuoteUpdate;
 import java.io.IOException;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
@@ -24,18 +26,21 @@ public class PriceStreamService {
   /** Each watched market is polled at an exchange, so visitors together may not watch them all. */
   private static final int MAX_WATCHED = 600;
 
-  private static final long STREAM_LIFETIME_MS = 30 * 60 * 1000L;
-
   private record Viewer(String address, Set<Long> marketIds) {}
 
   private final Map<SseEmitter, Viewer> streams = new ConcurrentHashMap<>();
   private final Map<Long, QuoteUpdate> lastSent = new ConcurrentHashMap<>();
   private final MarketRepository markets;
   private final QuoteService quotes;
+  private final Duration lifetime;
 
-  PriceStreamService(MarketRepository markets, QuoteService quotes) {
+  PriceStreamService(
+      MarketRepository markets,
+      QuoteService quotes,
+      @Value("${app.stream-lifetime}") Duration lifetime) {
     this.markets = markets;
     this.quotes = quotes;
+    this.lifetime = lifetime;
   }
 
   public SseEmitter open(Set<Long> marketIds, String address) {
@@ -52,7 +57,7 @@ public class PriceStreamService {
       throw new ApiException(
           HttpStatus.TOO_MANY_REQUESTS, "TOO_MANY_STREAMS", "Close some other tabs first.");
     }
-    SseEmitter emitter = new SseEmitter(STREAM_LIFETIME_MS);
+    SseEmitter emitter = new SseEmitter(lifetime.toMillis());
     emitter.onCompletion(() -> streams.remove(emitter));
     emitter.onTimeout(emitter::complete);
     emitter.onError(e -> streams.remove(emitter));

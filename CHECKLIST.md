@@ -64,5 +64,5 @@ A box is ticked only after the behaviour was seen working, by a test or in the r
 - [ ] Tested live
 
 ## 11. Docs
-- [ ] README, architecture diagram, ADRs
+- [x] README, architecture diagram, ADRs
 - [ ] Interview quiz

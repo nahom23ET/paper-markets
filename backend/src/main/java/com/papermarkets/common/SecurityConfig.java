@@ -25,6 +25,11 @@ import tools.jackson.databind.json.JsonMapper;
 @Configuration
 public class SecurityConfig {
 
+  /** The API documentation is the only page this server has. Its library sets inline styles. */
+  private static final String DOCS_CSP =
+      "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:;"
+          + " object-src 'none'; base-uri 'none'; frame-ancestors 'none'";
+
   private static final String API_CSP =
       "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
 
@@ -66,7 +71,12 @@ public class SecurityConfig {
         .requestCache(cache -> cache.disable())
         .headers(headers ->
             headers
-                .contentSecurityPolicy(csp -> csp.policyDirectives(API_CSP))
+                .addHeaderWriter((request, response) ->
+                    response.setHeader(
+                        "Content-Security-Policy",
+                        request.getRequestURI().startsWith("/api/v1/swagger-ui/")
+                            ? DOCS_CSP
+                            : API_CSP))
                 .referrerPolicy(r -> r.policy(ReferrerPolicy.NO_REFERRER))
                 .frameOptions(frame -> frame.deny())
                 .permissionsPolicyHeader(

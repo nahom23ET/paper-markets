@@ -27,3 +27,8 @@ automated scans, not an independent penetration test.
 - Nobody is alerted automatically. The logs have to be read, or connected to a service that does it.
 - One person can open several accounts. Practice credits are separate, so this cannot lift a leaderboard rank.
 - Paper trades do not move the real market. A user can take the same shown size again after 10 minutes.
+
+## After the review
+- The backend now refuses API calls that do not come through the site's proxy (`ProxyFilterTest`), so the visitor's address
+  used for rate limits cannot be faked.
+- In production the tables live in a private schema that Supabase's own API does not publish.

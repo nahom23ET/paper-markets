@@ -14,6 +14,10 @@ spring:
     hikari:
       maximum-pool-size: ${DATABASE_POOL_SIZE:10}
       connection-timeout: 5000
+      # Supabase publishes the public schema through its own API, so production uses another one.
+      schema: ${DATABASE_SCHEMA:public}
+  flyway:
+    default-schema: ${DATABASE_SCHEMA:public}
   jpa:
     open-in-view: false
     hibernate:
@@ -71,6 +75,10 @@ app:
   cookie-secure: ${COOKIE_SECURE:true}
   frontend-origin: ${FRONTEND_ORIGIN:http://localhost:5173}
   leaderboard-cache: 30s
+  # Set in production: see ProxyFilter.
+  proxy-secret: ${PROXY_SECRET:}
+  # Vercel cuts proxied requests after 120 seconds, so production ends streams before that.
+  stream-lifetime: ${STREAM_LIFETIME:30m}
   jobs:
     enabled: true
   rate-limit:
