@@ -6,6 +6,7 @@ import com.papermarkets.market.adapter.MarketDataProvider;
 import com.papermarkets.market.adapter.ProviderUnavailableException;
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.EnumMap;
 import java.util.HashMap;
@@ -102,6 +103,11 @@ public class QuoteService {
   }
 
   private boolean isOlderThan(OrderBook book, Duration age) {
-    return book == null || book.fetchedAt().isBefore(clock.instant().minus(age));
+    if (book == null) {
+      return true;
+    }
+    Instant now = clock.instant();
+    // A time in the future means the server clock was set back, so the real age is unknown.
+    return book.fetchedAt().isBefore(now.minus(age)) || book.fetchedAt().isAfter(now);
   }
 }

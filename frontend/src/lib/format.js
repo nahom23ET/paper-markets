@@ -33,7 +33,7 @@ export function chance({ yesBid, yesAsk, lastPrice }) {
 /** What a buyer pays for each side right now. */
 export const buyPrices = ({ yesBid, yesAsk }) => ({
   yes: yesAsk ?? null,
-  no: yesBid == null ? null : 1 - yesBid,
+  no: yesBid == null ? null : roundPrice(1 - yesBid),
 })
 
 export const formatDate = (iso) =>
@@ -46,3 +46,6 @@ export const formatDateTime = (iso) =>
 
 export const profitClass = (value) =>
   value > 0 ? 'text-yes' : value < 0 ? 'text-no' : 'text-muted'
+
+/** Floating point leaves tails such as 0.5800000000000001. Prices have at most 6 decimals. */
+export const roundPrice = (value) => (value == null ? null : Math.round(value * 1e6) / 1e6)

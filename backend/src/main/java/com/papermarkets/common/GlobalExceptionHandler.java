@@ -1,6 +1,7 @@
 package com.papermarkets.common;
 
 import jakarta.validation.ConstraintViolationException;
+import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import org.slf4j.Logger;
@@ -13,10 +14,12 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 /**
@@ -74,10 +77,26 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
       HttpHeaders headers,
       HttpStatusCode status,
       WebRequest request) {
+    return invalidFields(ex.getBindingResult().getFieldErrors());
+  }
+
+  /** Spring reports a bad body this way when the method also has constrained parameters. */
+  @Override
+  protected ResponseEntity<Object> handleHandlerMethodValidationException(
+      HandlerMethodValidationException ex,
+      HttpHeaders headers,
+      HttpStatusCode status,
+      WebRequest request) {
+    List<FieldError> fields =
+        ex.getBeanResults().stream().flatMap(r -> r.getFieldErrors().stream()).toList();
+    return fields.isEmpty()
+        ? handleExceptionInternal(ex, null, headers, status, request)
+        : invalidFields(fields);
+  }
+
+  private static ResponseEntity<Object> invalidFields(List<FieldError> fields) {
     Map<String, String> errors = new TreeMap<>();
-    ex.getBindingResult()
-        .getFieldErrors()
-        .forEach(e -> errors.putIfAbsent(e.getField(), e.getDefaultMessage()));
+    fields.forEach(e -> errors.putIfAbsent(e.getField(), e.getDefaultMessage()));
     ProblemDetail problem =
         Problems.of(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "Some fields are not valid.");
     problem.setProperty("errors", errors);

@@ -1,5 +1,6 @@
 package com.papermarkets;
 
+import com.papermarkets.support.Exchange;
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -17,5 +18,5 @@ import org.springframework.test.context.ActiveProfiles;
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-@Import({TestcontainersConfiguration.class, FakesConfiguration.class})
+@Import({TestcontainersConfiguration.class, FakesConfiguration.class, Exchange.class})
 public @interface IntegrationTest {}

@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router'
 import Layout from './components/Layout.jsx'
 import AuthPage from './pages/AuthPage.jsx'
+import MarketPage from './pages/MarketPage.jsx'
 import MarketsPage from './pages/MarketsPage.jsx'
 import NotFoundPage from './pages/NotFoundPage.jsx'
 
@@ -25,6 +26,7 @@ export default function App() {
         <Routes>
           <Route element={<Layout />}>
             <Route index element={<MarketsPage />} />
+            <Route path="markets/:id" element={<MarketPage />} />
             <Route path="login" element={<AuthPage key="login" mode="login" />} />
             <Route path="signup" element={<AuthPage key="signup" mode="signup" />} />
             <Route path="*" element={<NotFoundPage />} />

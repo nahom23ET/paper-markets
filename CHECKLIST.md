@@ -26,11 +26,11 @@ A box is ticked only after the behaviour was seen working, by a test or in the r
 - [x] BCrypt, CSRF protection, session id changes at login, rate limits
 
 ## 3. Trading
-- [ ] Price chart, order book and trade ticket
-- [ ] Buy and sell Yes and No at the real best bid or ask, up to the displayed size
-- [ ] Stale quotes, moved prices and closed markets are rejected
-- [ ] Idempotency keys: a retried request never trades twice
-- [ ] Concurrent trades cannot overspend
+- [x] Price chart, order book and trade ticket
+- [x] Buy and sell Yes and No at the real best bid or ask, up to the displayed size
+- [x] Stale quotes, moved prices and closed markets are rejected
+- [x] Idempotency keys: a retried request never trades twice
+- [x] Concurrent trades cannot overspend
 
 ## 4. Portfolio
 - [ ] Positions with average cost, value, unrealized and realized profit and loss
