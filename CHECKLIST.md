@@ -82,4 +82,4 @@ A box is ticked only after the behaviour was seen working, by a test or in the r
       Kalshi's list is read in steps, and the place in it is kept when the server sleeps
 - [x] Finished markets that nobody traded are deleted after 7 days (Kalshi) or 30 days (Polymarket), so the free database does not fill up
 - [x] New look: charcoal, one gold accent, green and red only for the two sides, photos and thin lines
-- [ ] Seen on the live site
+- [x] Seen on the live site, which went from 627 to 14,404 open markets
