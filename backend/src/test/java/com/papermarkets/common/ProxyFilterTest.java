@@ -20,6 +20,13 @@ class ProxyFilterTest {
   }
 
   @Test
+  void believesTheAddressWithoutASecretOnlyWhenTheHostGuaranteesIt() throws Exception {
+    request.addHeader(ProxyFilter.ADDRESS_HEADER, "203.0.113.7");
+    new ProxyFilter("", true, JsonMapper.builder().build()).doFilter(request, response, chain);
+    assertThat(chain.getRequest().getRemoteAddr()).isEqualTo("203.0.113.7");
+  }
+
+  @Test
   void believesTheAddressOnlyWithTheRightSecret() throws Exception {
     request.addHeader(ProxyFilter.SECRET_HEADER, "s3cret");
     request.addHeader(ProxyFilter.ADDRESS_HEADER, "203.0.113.7");

@@ -174,7 +174,7 @@ export default function PortfolioPage() {
         {history.isPending && <Loading />}
         {history.isError && <ErrorNote error={history.error} onRetry={history.refetch} />}
         {history.data && <Suspense fallback={<Loading />}><AccountChart points={history.data} /></Suspense>}
-        {history.data && <p className="text-muted mt-3 text-[13px]">The dashed line is the 10,000 credits you started with. Saved every 15 minutes once you have traded.</p>}
+        {history.data && <p className="text-muted mt-3 text-[13px]">The dashed line is the 10,000 credits you started with. Saved every 15 minutes while the app is in use.</p>}
       </Panel>
       <Positions />
       <Payouts />

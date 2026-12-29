@@ -14,6 +14,9 @@ spring:
     hikari:
       maximum-pool-size: ${DATABASE_POOL_SIZE:10}
       connection-timeout: 5000
+      # A server that is frozen or cut off in the middle of a transaction must not keep its locks.
+      connection-init-sql: SET idle_in_transaction_session_timeout = '30s'
+      minimum-idle: ${DATABASE_MIN_IDLE:${DATABASE_POOL_SIZE:10}}
       # Supabase publishes the public schema through its own API, so production uses another one.
       schema: ${DATABASE_SCHEMA:public}
   flyway:
@@ -77,6 +80,9 @@ app:
   leaderboard-cache: 30s
   # Set in production: see ProxyFilter.
   proxy-secret: ${PROXY_SECRET:}
+  trust-proxy-address: ${TRUST_PROXY_ADDRESS:false}
+  # Set where the host freezes the server between requests: see Jobs.
+  server-sleeps: ${SERVER_SLEEPS:false}
   # Vercel cuts proxied requests after 120 seconds, so production ends streams before that.
   stream-lifetime: ${STREAM_LIFETIME:30m}
   jobs:

@@ -1,5 +1,6 @@
 package com.papermarkets.demo;
 
+import com.papermarkets.common.Jobs;
 import java.util.concurrent.TimeUnit;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -10,13 +11,16 @@ import org.springframework.stereotype.Component;
 class DemoJob {
 
   private final DemoService demo;
+  private final Jobs jobs;
 
-  DemoJob(DemoService demo) {
+  DemoJob(DemoService demo, Jobs jobs) {
+    this.jobs = jobs;
     this.demo = demo;
   }
 
   @Scheduled(initialDelay = 1, fixedDelay = 180, timeUnit = TimeUnit.MINUTES)
   void prepare() {
-    demo.prepare();
+    // Each server keeps its own script.
+    jobs.whileAwake(demo::prepare);
   }
 }

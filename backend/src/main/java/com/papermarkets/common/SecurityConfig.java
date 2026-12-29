@@ -46,6 +46,8 @@ public class SecurityConfig {
     return http.authorizeHttpRequests(auth ->
             auth.requestMatchers("/actuator/health/**")
                 .permitAll()
+                .requestMatchers(HttpMethod.POST, WakeController.PATH)
+                .permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/openapi/**", "/api/v1/docs/**")
                 .permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/swagger-ui/**")
@@ -66,7 +68,11 @@ public class SecurityConfig {
                 .permitAll()
                 .anyRequest()
                 .authenticated())
-        .csrf(csrf -> csrf.spa().csrfTokenRepository(csrfTokens))
+        .csrf(csrf ->
+            csrf.spa()
+                .csrfTokenRepository(csrfTokens)
+                // Called by our own scheduler, without cookies.
+                .ignoringRequestMatchers(WakeController.PATH))
         .cors(cors -> {})
         .securityContext(ctx -> ctx.securityContextRepository(contexts))
         .formLogin(form -> form.disable())

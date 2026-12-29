@@ -151,9 +151,16 @@ public class DemoService {
     }
   }
 
-  public CurrentUser create() {
+  /** Visitors who arrive together right after a start wait for the same script. */
+  private synchronized void prepareOnce() {
     if (script == null) {
       prepare();
+    }
+  }
+
+  public CurrentUser create() {
+    if (script == null) {
+      prepareOnce();
     }
     DemoScript current = script;
     if (current == null) {

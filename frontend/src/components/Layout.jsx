@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigationType } from 'react-router'
 import { Icon } from './icons.jsx'
+import WakingUp from './WakingUp.jsx'
 import { useAuthAction, useMe } from '../lib/auth.js'
 import { formatCredits } from '../lib/format.js'
 
@@ -85,6 +86,7 @@ export default function Layout() {
         </div>
       </header>
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6">
+        <WakingUp />
         <Outlet />
       </main>
       <footer className="border-line text-muted mt-8 border-t px-4 py-6 text-center text-[13px]">
