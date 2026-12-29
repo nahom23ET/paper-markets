@@ -125,6 +125,29 @@ public class PolymarketAdapter implements MarketDataProvider {
   }
 
   @Override
+  public List<MarketSnapshot> fetchFinished(Instant since) {
+    GammaPage result =
+        gamma.call(http ->
+            http.get()
+                .uri(uri ->
+                    uri.path("/markets/keyset")
+                        .queryParam("limit", PAGE)
+                        .queryParam("closed", true)
+                        .queryParam("order", "volumeNum")
+                        .queryParam("ascending", false)
+                        .queryParam("include_tag", true)
+                        .queryParam("end_date_min", since)
+                        .queryParam("end_date_max", clock.instant())
+                        .build())
+                .retrieve()
+                .body(GammaPage.class));
+    // The planned end can be long after the result, so the real one is checked here.
+    return convert(result).stream()
+        .filter(m -> m.resolvedAt() != null && m.resolvedAt().isAfter(since))
+        .toList();
+  }
+
+  @Override
   public Map<String, OrderBook> fetchOrderBooks(Collection<MarketRef> markets) {
     Map<String, String> idByToken =
         markets.stream()

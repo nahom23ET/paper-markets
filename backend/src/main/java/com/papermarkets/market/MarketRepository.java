@@ -10,15 +10,18 @@ import org.springframework.data.jpa.repository.Query;
 public interface MarketRepository
     extends JpaRepository<Market, Long>, JpaSpecificationExecutor<Market> {
 
-  /** Unresolved markets that discovery has not refreshed lately, busiest first. */
+  /**
+   * Unresolved markets that discovery has not refreshed lately. A time in the future means the
+   * clock was set back, so its age is unknown.
+   */
   @Query(
       """
       select m from Market m
       where m.source = :source and m.status <> com.papermarkets.market.MarketStatus.RESOLVED
-        and m.syncedAt < :before
+        and (m.syncedAt < :before or m.syncedAt > :future)
       order by m.syncedAt
       """)
-  List<Market> findStale(MarketSource source, Instant before, Limit limit);
+  List<Market> findStale(MarketSource source, Instant before, Instant future, Limit limit);
 
   /** Unresolved markets in which somebody still holds shares. */
   @Query(

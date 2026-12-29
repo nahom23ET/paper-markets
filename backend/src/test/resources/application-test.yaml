@@ -7,3 +7,4 @@ app:
     logins-per-minute: 100
     signups-per-hour: 100000
     trades-per-minute: 100000
+    demos-per-day: 100000

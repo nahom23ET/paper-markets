@@ -163,7 +163,9 @@ public class TradeService {
 
   private Market currentMarket(long marketId) {
     Market market = markets.require(marketId);
-    boolean old = market.getSyncedAt().isBefore(clock.instant().minus(STATUS_MAX_AGE));
+    // The distance in both directions: a time in the future is not proof of a fresh status.
+    Duration age = Duration.between(market.getSyncedAt(), clock.instant()).abs();
+    boolean old = age.compareTo(STATUS_MAX_AGE) > 0;
     if (!old || market.getStatus() != MarketStatus.OPEN) {
       return market;
     }

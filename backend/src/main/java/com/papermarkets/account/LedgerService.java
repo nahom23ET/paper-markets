@@ -2,6 +2,7 @@ package com.papermarkets.account;
 
 import java.math.BigDecimal;
 import java.time.Clock;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.Map;
 import java.util.function.Function;
@@ -30,10 +31,10 @@ public class LedgerService {
     this.clock = clock;
   }
 
-  public void openAccounts(long userId) {
+  public void openAccounts(long userId, Instant at) {
     for (AccountKind kind : AccountKind.values()) {
       Account account = accounts.save(new Account(userId, kind));
-      post(account, LedgerType.SIGNUP_BONUS, STARTING_CREDITS, "signup");
+      post(account, LedgerType.SIGNUP_BONUS, STARTING_CREDITS, "signup", at);
     }
   }
 
@@ -50,11 +51,17 @@ public class LedgerService {
 
   /** Adds a signed amount to a locked account and writes the matching ledger row. */
   public void post(Account account, LedgerType type, BigDecimal amount, String reference) {
+    post(account, type, amount, reference, clock.instant());
+  }
+
+  /** For entries that belong to an earlier moment, which only demo accounts have. */
+  public void post(
+      Account account, LedgerType type, BigDecimal amount, String reference, Instant at) {
     if (amount.signum() == 0) {
       return;
     }
     account.add(amount);
-    entries.save(new LedgerEntry(account, type, amount, reference, clock.instant()));
+    entries.save(new LedgerEntry(account, type, amount, reference, at));
   }
 
   /** Sets credits aside for an open order. They stay in the balance but cannot be spent twice. */

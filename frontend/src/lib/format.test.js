@@ -25,3 +25,9 @@ test('gains carry a plus sign', () => {
   expect(formatSigned(3)).toBe('+3.00')
   expect(formatSigned(-3)).toBe('-3.00')
 })
+
+test('a wide quote says little, so the last trade counts, within the quote', () => {
+  expect(chance({ yesBid: 0.02, yesAsk: 0.12, lastPrice: 0.03 })).toBe(0.03)
+  expect(chance({ yesBid: 0.02, yesAsk: 0.12, lastPrice: 0.5 })).toBe(0.12)
+  expect(chance({ yesBid: 0.02, yesAsk: 0.12 })).toBeCloseTo(0.07)
+})

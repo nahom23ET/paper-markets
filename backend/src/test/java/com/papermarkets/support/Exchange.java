@@ -4,6 +4,7 @@ import com.papermarkets.FakeExchange;
 import com.papermarkets.market.Category;
 import com.papermarkets.market.MarketRepository;
 import com.papermarkets.market.MarketSyncService;
+import com.papermarkets.market.PricePoint;
 import com.papermarkets.market.QuoteService;
 import java.util.List;
 import java.util.UUID;
@@ -48,6 +49,10 @@ public class Exchange {
   public void setBook(long marketId, String bid, String bidSize, String ask, String askSize) {
     polymarket.setBook(externalId(marketId), bid, bidSize, ask, askSize);
     quotes.refresh(markets.findAllById(List.of(marketId)));
+  }
+
+  public void setHistory(long marketId, List<PricePoint> points) {
+    polymarket.setHistory(externalId(marketId), points);
   }
 
   /** The exchange closes the market. We only learn about it at the next refresh. */

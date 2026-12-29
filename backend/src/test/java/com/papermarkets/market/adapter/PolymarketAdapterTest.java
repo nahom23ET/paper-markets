@@ -143,4 +143,19 @@ class PolymarketAdapterTest {
         .satisfies(p -> assertThat(p.price()).isEqualByComparingTo("0.15"));
     assertThat(server.requests.getFirst()).contains("token_id=111", "interval=1w");
   }
+
+  @Test
+  void listsOnlyMarketsThatWereReallyDecidedSinceThen() {
+    server.reply(
+        200,
+        market(
+            """
+            "closed":true,"umaResolutionStatus":"resolved","resolutionStatus":"resolved",
+            "outcomePrices":"[\\"1\\", \\"0\\"]","closedTime":"2026-12-20 01:02:03.5+00"\
+            """));
+    assertThat(adapter.fetchFinished(Instant.parse("2026-12-10T00:00:00Z"))).hasSize(1);
+    assertThat(adapter.fetchFinished(Instant.parse("2026-12-21T00:00:00Z"))).isEmpty();
+    assertThat(server.requests.getFirst())
+        .contains("closed=true", "end_date_min=2026-12-10T00:00:00Z");
+  }
 }

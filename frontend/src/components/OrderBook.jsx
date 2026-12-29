@@ -5,11 +5,12 @@ import { Empty } from './ui.jsx'
 const DEPTH = 6
 
 function Rows({ levels, largest, bar, text, name }) {
-  return levels.map(({ price, size }) => (
+  return levels.map(({ price, size, bots }) => (
     <tr key={price} data-testid={name}>
       <td className="relative py-1.5 pl-2 font-bold">
         <span aria-hidden="true" className={'absolute inset-y-px -right-[200%] rounded-l-md ' + bar} style={{ width: (size / largest) * 300 + '%' }} />
         <span className={'relative ' + text}>{formatPrice(price)}</span>
+        {bots && <span className="bg-raised text-muted relative ml-2 rounded-md px-1.5 py-0.5 text-[11px] font-semibold">bot</span>}
       </td>
       <td className="relative py-1.5 text-right">{formatQuantity(size)}</td>
       <td className="relative py-1.5 pr-2 text-right">{formatQuantity(price * size)}</td>

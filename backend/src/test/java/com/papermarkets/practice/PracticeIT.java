@@ -33,6 +33,7 @@ class PracticeIT {
   @Autowired MockMvc mvc;
   @Autowired Exchange exchange;
   @Autowired PracticeMarketService practice;
+  @Autowired PracticeBots bots;
   @Autowired JdbcClient jdbc;
 
   private long realMarket;
@@ -353,5 +354,126 @@ class PracticeIT {
     bob.get("/api/v1/practice/orders").andExpect(jsonPath("$.items", hasSize(0)));
     mvc.perform(get("/api/v1/practice/orders")).andExpect(status().isUnauthorized());
     mvc.perform(get("/api/v1/practice/markets")).andExpect(status().isOk());
+  }
+
+  private long botOrders() {
+    return jdbc.sql(
+            """
+            SELECT count(*) FROM practice_orders o JOIN users u ON u.id = o.user_id
+            WHERE u.kind = 'BOT' AND o.practice_market_id = ? AND o.status = 'OPEN'
+            """)
+        .param(market)
+        .query(Long.class)
+        .single();
+  }
+
+  @Test
+  void botsQuoteAroundTheRealPriceAndSaySo() throws Exception {
+    bots.quoteAll();
+    alice
+        .get("/api/v1/practice/markets/" + market)
+        .andExpect(jsonPath("$.bids[*].price", contains(0.4, 0.39, 0.38)))
+        .andExpect(jsonPath("$.asks[*].price", contains(0.42, 0.43, 0.44)))
+        .andExpect(jsonPath("$.asks[*].size", contains(50, 100, 150)))
+        .andExpect(jsonPath("$.asks[*].bots", contains(true, true, true)));
+    place(alice, "YES", "SELL", "0.42", 1).andExpect(status().isConflict());
+    place(alice, "NO", "BUY", "0.58", 5).andExpect(status().isCreated());
+    // A person at the same price makes the level a mixed one.
+    alice
+        .get("/api/v1/practice/markets/" + market)
+        .andExpect(jsonPath("$.asks[0].size").value(55))
+        .andExpect(jsonPath("$.asks[0].bots").value(false));
+  }
+
+  @Test
+  void botsLeaveGoodOrdersAloneAndFollowThePrice() throws Exception {
+    bots.quoteAll();
+    String ids =
+        "SELECT string_agg(id::text, ',' ORDER BY id) FROM practice_orders WHERE status = 'OPEN' AND practice_market_id = ?";
+    String before = jdbc.sql(ids).param(market).query(String.class).single();
+    bots.quoteAll();
+    assertThat(jdbc.sql(ids).param(market).query(String.class).single()).isEqualTo(before);
+
+    exchange.setBook(realMarket, "0.60", "500", "0.64", "500");
+    bots.quoteAll();
+    alice
+        .get("/api/v1/practice/markets/" + market)
+        .andExpect(jsonPath("$.bids[*].price", contains(0.6, 0.59, 0.58)))
+        .andExpect(jsonPath("$.asks[*].price", contains(0.64, 0.65, 0.66)));
+
+    exchange.close(realMarket);
+    exchange.refresh(realMarket);
+    bots.quoteAll();
+    assertThat(botOrders()).isZero();
+  }
+
+  @Test
+  void aBotStopsBuyingWhenItHoldsTooMuchAndSellsWhatItHas() throws Exception {
+    for (int i = 0; i < 4; i++) {
+      bots.quoteAll();
+      // Alice sells Yes, in the form of buying No, to every bid of the bot.
+      place(alice, "NO", "BUY", "0.70", 300).andExpect(status().isCreated());
+      jdbc.sql("UPDATE markets SET quoted_at = now() WHERE id = ?").param(realMarket).update();
+    }
+    long held =
+        jdbc.sql(
+                """
+                SELECT sum(CASE outcome WHEN 'YES' THEN quantity ELSE -quantity END)
+                FROM practice_positions p JOIN users u ON u.id = p.user_id
+                WHERE u.kind = 'BOT' AND p.practice_market_id = ?
+                """)
+            .param(market)
+            .query(Long.class)
+            .single();
+    assertThat(held).isBetween(500L, 800L);
+    // Bob takes what Alice still offers (600) and the first asks of the bot (300). After that it
+    // offers shares it already has instead of buying No.
+    place(bob, "YES", "BUY", "0.44", 900).andExpect(status().isCreated());
+    bots.quoteAll();
+    assertThat(
+            jdbc.sql(
+                    """
+                    SELECT count(*) FROM practice_orders o JOIN users u ON u.id = o.user_id
+                    WHERE u.kind = 'BOT' AND practice_market_id = ? AND side = 'SELL' AND outcome = 'YES'
+                    """)
+                .param(market)
+                .query(Long.class)
+                .single())
+        .isPositive();
+  }
+
+  @Test
+  void oldQuotesWithoutFillsAreForgotten() throws Exception {
+    bots.quoteAll();
+    exchange.close(realMarket);
+    exchange.refresh(realMarket);
+    bots.quoteAll();
+    jdbc.sql(
+            "UPDATE practice_orders SET created_at = now() - interval '2 days' WHERE practice_market_id = ?")
+        .param(market)
+        .update();
+    long id = idOf(orderOfAPerson());
+    assertThat(bots.forgetOldQuotes()).isGreaterThanOrEqualTo(6);
+    assertThat(
+            jdbc.sql("SELECT count(*) FROM practice_orders WHERE id = ?")
+                .param(id)
+                .query(Long.class)
+                .single())
+        .isEqualTo(1);
+  }
+
+  private ResultActions orderOfAPerson() throws Exception {
+    long real = exchange.listMarket("0.40", "500", "0.42", "500");
+    market =
+        jdbc.sql("INSERT INTO practice_markets (market_id) VALUES (?) RETURNING id")
+            .param(real)
+            .query(Long.class)
+            .single();
+    ResultActions placed = place(alice, "YES", "BUY", "0.10", 5);
+    alice.delete("/api/v1/practice/orders/" + idOf(placed)).andExpect(status().isOk());
+    jdbc.sql("UPDATE practice_orders SET created_at = now() - interval '2 days' WHERE id = ?")
+        .param(idOf(placed))
+        .update();
+    return placed;
   }
 }

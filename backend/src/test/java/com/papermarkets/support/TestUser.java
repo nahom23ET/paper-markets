@@ -40,6 +40,10 @@ public final class TestUser {
     return new TestUser(mvc, name, session);
   }
 
+  public static TestUser of(MockMvc mvc, String name, Cookie session) {
+    return new TestUser(mvc, name, session);
+  }
+
   public static String credentials(String username, String password) {
     return "{\"username\":\"%s\",\"password\":\"%s\"}".formatted(username, password);
   }

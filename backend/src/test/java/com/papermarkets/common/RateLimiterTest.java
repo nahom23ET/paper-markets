@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 
 class RateLimiterTest {
 
-  private final RateLimiter limiter = new RateLimiter(new RateLimiter.Limits(100, 3, 2, 5));
+  private final RateLimiter limiter = new RateLimiter(new RateLimiter.Limits(100, 3, 2, 5, 40));
 
   @Test
   void stopsAnAddressThatKeepsTryingAndLeavesOthersAlone() {
@@ -31,5 +31,21 @@ class RateLimiterTest {
             catchThrowableOfType(
                 RateLimitedException.class, () -> limiter.checkLogin("10.0.0.99", "victim")))
         .isNotNull();
+  }
+
+  @Test
+  void limitsDemoAccountsForOneAddressAndForEverybody() {
+    for (int i = 0; i < 40; i++) {
+      limiter.checkDemo("10.0.0." + i / 2);
+    }
+    assertThat(
+            catchThrowableOfType(RateLimitedException.class, () -> limiter.checkDemo("10.0.0.200")))
+        .isNotNull();
+    var other = new RateLimiter(new RateLimiter.Limits(100, 3, 2, 5, 40));
+    other.checkDemo("1.1.1.1");
+    other.checkDemo("1.1.1.1");
+    assertThat(catchThrowableOfType(RateLimitedException.class, () -> other.checkDemo("1.1.1.1")))
+        .isNotNull();
+    assertThatCode(() -> other.checkDemo("2.2.2.2")).doesNotThrowAnyException();
   }
 }

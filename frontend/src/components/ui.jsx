@@ -1,3 +1,5 @@
+import { Link } from 'react-router'
+
 export function Panel({ title, action, className = '', children }) {
   return (
     <section className={'bg-panel rounded-2xl p-4 sm:p-5 ' + className}>
@@ -31,15 +33,19 @@ export function Button({ variant = 'primary', className = '', type = 'button', .
   )
 }
 
-export function ErrorNote({ error, onRetry }) {
+/** `back` is [address, text], for pages that have nothing else to offer. */
+export function ErrorNote({ error, onRetry, back }) {
+  // Asking again does not help when the address itself is wrong.
+  const final = error.status === 400 || error.status === 404
   return (
     <div role="alert" className="border-no/40 bg-no/10 rounded-xl border p-4 text-sm">
       <p>{error.message}</p>
-      {onRetry && (
+      {onRetry && !final && (
         <button type="button" onClick={onRetry} className="mt-2 font-semibold underline">
           Try again
         </button>
       )}
+      {back && final && <Link to={back[0]} className="mt-2 inline-block font-semibold underline">{back[1]}</Link>}
     </div>
   )
 }

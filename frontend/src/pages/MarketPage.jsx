@@ -44,14 +44,14 @@ export default function MarketPage() {
   })
 
   if (marketQuery.isPending) return <Loading label="Loading market" />
-  if (marketQuery.isError) return <ErrorNote error={marketQuery.error} onRetry={marketQuery.refetch} />
+  if (marketQuery.isError) return <ErrorNote error={marketQuery.error} onRetry={marketQuery.refetch} back={['/', 'Back to markets']} />
 
   const held = Object.fromEntries((positions.data?.items ?? []).map((p) => [p.outcome, p.quantity]))
   const now = chance({ ...market, ...quote })
   const book = bookQuery.isError ? undefined : bookQuery.data
 
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21.5rem]">
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21.5rem]">
       {/* On a phone the ticket sits between the chart and the order book. */}
       <div className="max-lg:contents lg:space-y-6">
         <header className="max-lg:order-1 flex flex-wrap items-center gap-x-5 gap-y-4 pb-1">

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router'
+import DemoButton from '../components/DemoButton.jsx'
 import { Button, Panel } from '../components/ui.jsx'
 import { useAuthAction, useMe } from '../lib/auth.js'
 
@@ -44,7 +45,7 @@ export default function AuthPage({ mode }) {
   const errors = submit.error?.errors ?? {}
   const signup = mode === 'signup'
 
-  if (me.data) return <Navigate to={location.state?.from ?? '/'} replace />
+  if (me.data) return <Navigate to={me.data.demo ? '/portfolio' : (location.state?.from ?? '/')} replace />
 
   return (
     <div className="bg-panel mx-auto mt-2 grid max-w-5xl overflow-hidden rounded-3xl sm:mt-8 md:grid-cols-2">
@@ -81,6 +82,7 @@ export default function AuthPage({ mode }) {
           {text.button}
         </Button>
       </form>
+      <DemoButton className="border-line mt-5 border-t pt-5">Just looking? Try the demo</DemoButton>
       <p className="text-muted mt-4 text-center text-sm">
         {text.prompt}{' '}
         <Link to={text.other} state={location.state} className="text-brand font-semibold">

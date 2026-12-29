@@ -40,9 +40,9 @@ public class MarketWriter {
           yes_token = EXCLUDED.yes_token,
           series_ticker = COALESCE(EXCLUDED.series_ticker, markets.series_ticker),
           status = EXCLUDED.status,
-          yes_bid = CASE WHEN markets.quoted_at > now() - interval '1 minute'
+          yes_bid = CASE WHEN markets.quoted_at BETWEEN now() - interval '1 minute' AND now()
               THEN markets.yes_bid ELSE EXCLUDED.yes_bid END,
-          yes_ask = CASE WHEN markets.quoted_at > now() - interval '1 minute'
+          yes_ask = CASE WHEN markets.quoted_at BETWEEN now() - interval '1 minute' AND now()
               THEN markets.yes_ask ELSE EXCLUDED.yes_ask END,
           last_price = EXCLUDED.last_price,
           volume_24h = EXCLUDED.volume_24h,
@@ -61,7 +61,7 @@ public class MarketWriter {
       UPDATE markets SET yes_bid = :yesBid, yes_ask = :yesAsk, quoted_at = now()
       WHERE id = :id AND status = 'OPEN'
         AND (yes_bid IS DISTINCT FROM :yesBid OR yes_ask IS DISTINCT FROM :yesAsk
-          OR quoted_at IS NULL OR quoted_at < now() - interval '15 seconds')
+          OR quoted_at IS NULL OR quoted_at NOT BETWEEN now() - interval '15 seconds' AND now())
       """;
 
   private final NamedParameterJdbcTemplate jdbc;

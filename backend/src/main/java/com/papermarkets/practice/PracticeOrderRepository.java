@@ -18,6 +18,9 @@ interface PracticeOrderRepository extends JpaRepository<PracticeOrder, Long> {
 
   List<PracticeOrder> findByPracticeMarketIdAndStatus(long practiceMarketId, Status status);
 
+  List<PracticeOrder> findByUserIdAndPracticeMarketIdAndStatus(
+      long userId, long practiceMarketId, Status status);
+
   long countByUserIdAndStatus(long userId, Status status);
 
   /**

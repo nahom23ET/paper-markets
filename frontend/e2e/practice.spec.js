@@ -11,14 +11,18 @@ async function placeOrder(page, outcome, price, shares) {
 test('two users create pairs together, and the rest can be cancelled', async ({ browser }) => {
   const [alice, bob] = await Promise.all([1, 2].map(async () => (await browser.newContext()).newPage()))
   await Promise.all([signUp(alice), signUp(bob)])
-  await alice.goto('/practice')
-  await alice.getByRole('article').last().getByRole('link').click()
+  // Bots always leave room for a better price between their best bid and ask. Meet there.
+  const { items } = await (await alice.request.get('/api/v1/practice/markets?size=60')).json()
+  const cents = (value) => Math.round(value * 100)
+  const market = items.findLast((m) => m.bestBid == null || m.bestAsk == null || cents(m.bestAsk) - cents(m.bestBid) > 1)
+  const price = market.bestAsk != null ? cents(market.bestAsk) - 1 : market.bestBid != null ? cents(market.bestBid) + 1 : 50
+  await alice.goto('/practice/' + market.id)
   await expect(alice.getByRole('heading', { name: 'Limit order' })).toBeVisible()
-  await placeOrder(alice, 'YES', '0.99', '30')
+  await placeOrder(alice, 'YES', (price / 100).toFixed(2), '30')
   await expect(alice.getByRole('status').filter({ hasText: 'filled' })).toBeVisible()
 
   await bob.goto(alice.url())
-  await placeOrder(bob, 'NO', '0.01', '20')
+  await placeOrder(bob, 'NO', ((100 - price) / 100).toFixed(2), '20')
   await expect(bob.getByRole('status').filter({ hasText: '20 of 20' })).toBeVisible()
   await expect(alice.getByRole('region', { name: 'Recent trades' }).getByText('New pair').first()).toBeVisible()
   await expect(alice.getByRole('region', { name: 'My orders here' })).toContainText('20 / 30')

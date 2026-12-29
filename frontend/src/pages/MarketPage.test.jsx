@@ -83,3 +83,10 @@ test('a stale price cannot be traded', async () => {
   expect(await screen.findByText(/Waiting for a fresh price/)).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Buy Yes' })).toBeDisabled()
 })
+
+test('an unknown market offers a way back instead of trying again', async () => {
+  serve({ 'GET /auth/me': guest, 'GET /markets/1': () => [404, { code: 'NOT_FOUND', detail: 'This market was not found.' }] })
+  render(<App />)
+  expect(await screen.findByRole('link', { name: 'Back to markets' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
+})

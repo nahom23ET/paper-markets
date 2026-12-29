@@ -2,6 +2,7 @@ import { useMutation } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import { api } from '../lib/api.js'
+import { bestLevel } from '../lib/book.js'
 import { useMe } from '../lib/auth.js'
 import { formatCredits, formatPrice, formatQuantity } from '../lib/format.js'
 import { Button, Panel } from './ui.jsx'
@@ -16,11 +17,13 @@ function describe(order, label) {
   return filled + ' The rest waits in the order book.'
 }
 
-export default function OrderTicket({ market, outcome, onOutcome, free, onPlaced }) {
+export default function OrderTicket({ market, book, outcome, onOutcome, free, onPlaced }) {
   const me = useMe()
   const location = useLocation()
   const [side, setSide] = useState('BUY')
-  const [price, setPrice] = useState('0.50')
+  // Until something is typed, the price follows the best one that would trade right away.
+  const [typed, setPrice] = useState(null)
+  const price = typed ?? (bestLevel(book, outcome, side)?.price ?? 0.5).toFixed(2)
   const [quantity, setQuantity] = useState('10')
   // The same rule as for real trades: the key changes only when the order does.
   const attempt = useRef(null)

@@ -26,6 +26,11 @@ public interface MarketDataProvider {
   /** Current state of known markets, open or not. Unknown ids are left out. */
   List<MarketSnapshot> fetchMarkets(Collection<String> externalIds);
 
+  /** Well-known markets that were decided after this time. Not every exchange can list them. */
+  default List<MarketSnapshot> fetchFinished(Instant since) {
+    return List.of();
+  }
+
   /** Books keyed by external id. Markets without a book are left out. */
   Map<String, OrderBook> fetchOrderBooks(Collection<MarketRef> markets);
 

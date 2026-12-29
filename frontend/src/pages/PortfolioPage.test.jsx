@@ -9,6 +9,7 @@ test('shows value, positions and history', async () => {
   serve({
     'GET /auth/me': () => me(),
     'GET /portfolio': () => ({ cash: 9948, positionsValue: 49, equity: 9997, unrealizedPnl: -2, realizedPnl: 1.5 }),
+    'GET /portfolio/history': () => [{ at: '2026-12-28T00:00:00Z', value: 10000 }, { at: '2026-12-29T00:00:00Z', value: 9997 }],
     'GET /portfolio/positions': () => page([{
       marketId: 1, title: 'Will it rain?', outcomeLabel: 'Yes', marketStatus: 'OPEN', outcome: 'YES', quantity: 50,
       averagePrice: 0.42, cost: 21, markPrice: 0.4, value: 20, unrealizedPnl: -1,
@@ -24,6 +25,8 @@ test('shows value, positions and history', async () => {
   })
   render(<App />)
   expect(await screen.findByText('9,997.00')).toBeInTheDocument()
+  expect(await screen.findByRole('figure', { name: 'Account value over time. It is 9,997.00 credits now.' }, { timeout: 8000 })).toBeInTheDocument()
+  expect(screen.queryByText('This is your own demo account.')).not.toBeInTheDocument()
   const positions = await screen.findByRole('region', { name: 'Open positions' })
   expect(within(positions).getByText('-1.00')).toHaveClass('text-no')
   const settled = await screen.findByRole('region', { name: 'Settled markets' })
@@ -34,6 +37,23 @@ test('shows value, positions and history', async () => {
 
 test('guests are sent to the login page', async () => {
   serve({ 'GET /auth/me': guest })
+  render(<App />)
+  expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument()
+})
+
+test('a login that ended elsewhere leads to the login page', async () => {
+  // This tab still believes it is logged in, but the server no longer does.
+  let first = true
+  const ended = () => guest()
+  serve({
+    'GET /auth/me': () => {
+      if (!first) return guest()
+      first = false
+      return me()
+    },
+    'GET /portfolio': ended, 'GET /portfolio/history': ended, 'GET /portfolio/positions': ended,
+    'GET /portfolio/payouts': ended, 'GET /portfolio/trades': ended,
+  })
   render(<App />)
   expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument()
 })

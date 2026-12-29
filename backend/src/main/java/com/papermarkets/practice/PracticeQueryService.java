@@ -89,7 +89,8 @@ public class PracticeQueryService {
   private List<PracticeMarketDetail.Level> levels(long id, String bookSide, String direction) {
     return jdbc.sql(
             """
-            SELECT yes_price AS price, sum(remaining) AS size FROM practice_orders
+            SELECT yes_price AS price, sum(remaining) AS size, bool_and(u.kind = 'BOT') AS bots
+            FROM practice_orders o JOIN users u ON u.id = o.user_id
             WHERE practice_market_id = :id AND status = 'OPEN' AND book_side = :side
             GROUP BY yes_price ORDER BY yes_price %s LIMIT :limit
             """

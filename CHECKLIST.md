@@ -66,3 +66,9 @@ A box is ticked only after the behaviour was seen working, by a test or in the r
 ## 11. Docs
 - [x] README, architecture diagram, ADRs
 - [ ] Interview quiz
+
+## 12. Try everything as a visitor, and make a first visit worth it
+- [x] Bugs found by using the app are fixed, each with a test where one is possible
+- [x] Account value over time on the portfolio, thinned out as it gets older
+- [x] Practice bots around the real price, marked as bots, under the same rules as people
+- [x] One-click demo account with real past markets, off the leaderboard and rate limited

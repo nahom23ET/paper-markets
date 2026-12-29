@@ -12,12 +12,8 @@ import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.core.authority.AuthorityUtils;
-import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.security.web.csrf.CsrfTokenRepository;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -35,17 +31,17 @@ class AuthController {
 
   private final UserService users;
   private final RateLimiter limiter;
-  private final SecurityContextRepository contexts;
+  private final SessionStarter sessions;
   private final CsrfTokenRepository csrfTokens;
 
   AuthController(
       UserService users,
       RateLimiter limiter,
-      SecurityContextRepository contexts,
+      SessionStarter sessions,
       CsrfTokenRepository csrfTokens) {
     this.users = users;
     this.limiter = limiter;
-    this.contexts = contexts;
+    this.sessions = sessions;
     this.csrfTokens = csrfTokens;
   }
 
@@ -99,20 +95,7 @@ class AuthController {
 
   private MeResponse startSession(
       CurrentUser user, HttpServletRequest request, HttpServletResponse response) {
-    // An id that existed before login may be known to an attacker, so it is always replaced.
-    HttpSession old = request.getSession(false);
-    if (old != null) {
-      old.invalidate();
-    }
-    request.getSession(true);
-    csrfTokens.saveToken(null, request, response);
-
-    SecurityContext context = SecurityContextHolder.createEmptyContext();
-    context.setAuthentication(
-        UsernamePasswordAuthenticationToken.authenticated(
-            user, null, AuthorityUtils.createAuthorityList("ROLE_USER")));
-    SecurityContextHolder.setContext(context);
-    contexts.saveContext(context, request, response);
+    sessions.start(user, request, response);
     return users.me(user);
   }
 }

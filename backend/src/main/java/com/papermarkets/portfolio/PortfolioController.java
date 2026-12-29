@@ -1,6 +1,7 @@
 package com.papermarkets.portfolio;
 
 import com.papermarkets.common.PageResponse;
+import com.papermarkets.portfolio.dto.AccountValue;
 import com.papermarkets.portfolio.dto.PayoutResponse;
 import com.papermarkets.portfolio.dto.PortfolioSummary;
 import com.papermarkets.portfolio.dto.PositionResponse;
@@ -8,6 +9,7 @@ import com.papermarkets.portfolio.dto.TradeHistoryItem;
 import com.papermarkets.user.CurrentUser;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import java.util.List;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -20,14 +22,21 @@ import org.springframework.web.bind.annotation.RestController;
 class PortfolioController {
 
   private final PortfolioService portfolio;
+  private final AccountHistoryService history;
 
-  PortfolioController(PortfolioService portfolio) {
+  PortfolioController(PortfolioService portfolio, AccountHistoryService history) {
+    this.history = history;
     this.portfolio = portfolio;
   }
 
   @GetMapping
   PortfolioSummary summary(@AuthenticationPrincipal CurrentUser user) {
     return portfolio.summary(user.id());
+  }
+
+  @GetMapping("/history")
+  List<AccountValue> history(@AuthenticationPrincipal CurrentUser user) {
+    return history.of(user.id());
   }
 
   @GetMapping("/trades")

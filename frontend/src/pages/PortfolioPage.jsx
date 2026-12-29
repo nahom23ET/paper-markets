@@ -1,10 +1,13 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { Link } from 'react-router'
 import { Table, Td, Th } from '../components/Table.jsx'
 import { Empty, ErrorNote, Loading, PageTitle, Pager, Panel, Stat } from '../components/ui.jsx'
 import { api, query } from '../lib/api.js'
+import { useMe } from '../lib/auth.js'
 import { formatCredits, formatDateTime, formatPrice, formatQuantity, formatSigned, profitClass } from '../lib/format.js'
+
+const AccountChart = lazy(() => import('../components/AccountChart.jsx'))
 
 const SIZE = 20
 
@@ -130,10 +133,23 @@ export default function PortfolioPage() {
     queryFn: ({ signal }) => api.get('/portfolio', { signal }),
     refetchInterval: 30_000,
   })
+  const history = useQuery({
+    queryKey: ['mine', 'history'],
+    queryFn: ({ signal }) => api.get('/portfolio/history', { signal }),
+    refetchInterval: 60_000,
+  })
+  const me = useMe()
   const s = summary.data
   return (
     <div className="space-y-6">
       <PageTitle title="Portfolio" />
+      {me.data?.demo && (
+        <p className="border-brand/50 rounded-2xl border p-4 text-[15px] leading-relaxed">
+          <strong>This is your own demo account.</strong> Its past is made up of example trades we picked, in real markets at real
+          past prices. Everything you trade from now on uses live prices. The account is gone when you log out.{' '}
+          <Link to="/" className="text-brand font-semibold">Find a market to trade</Link>
+        </p>
+      )}
       {summary.isError && <ErrorNote error={summary.error} onRetry={summary.refetch} />}
       {s && (
         <dl className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
@@ -154,6 +170,12 @@ export default function PortfolioPage() {
           <Stat label="Realized profit" value={formatSigned(s.realizedPnl)} tone={profitClass(s.realizedPnl)} />
         </dl>
       )}
+      <Panel title="Account value over time">
+        {history.isPending && <Loading />}
+        {history.isError && <ErrorNote error={history.error} onRetry={history.refetch} />}
+        {history.data && <Suspense fallback={<Loading />}><AccountChart points={history.data} /></Suspense>}
+        {history.data && <p className="text-muted mt-3 text-[13px]">The dashed line is the 10,000 credits you started with. Saved every 15 minutes once you have traded.</p>}
+      </Panel>
       <Positions />
       <Payouts />
       <History />

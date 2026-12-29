@@ -48,7 +48,7 @@ public class LeaderboardService {
                     WHERE a.kind = 'MAIN'
                       AND EXISTS (SELECT 1 FROM trades t WHERE t.user_id = a.user_id)
                 ) e
-                JOIN users u ON u.id = e.user_id
+                JOIN users u ON u.id = e.user_id AND u.kind = 'PERSON'
                 ORDER BY e.value DESC, u.id
                 LIMIT :size OFFSET :offset
                 """)
@@ -59,7 +59,7 @@ public class LeaderboardService {
             .list();
     long total =
         jdbc.sql(
-                "SELECT count(*) FROM users u WHERE EXISTS (SELECT 1 FROM trades t WHERE t.user_id = u.id)")
+                "SELECT count(*) FROM users u WHERE u.kind = 'PERSON' AND EXISTS (SELECT 1 FROM trades t WHERE t.user_id = u.id)")
             .query(Long.class)
             .single();
     return PageResponse.of(items, key.page(), key.size(), total);

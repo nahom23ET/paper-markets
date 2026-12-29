@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from './api.js'
 
-const ME = ['me']
+export const ME = ['me']
 
 /** The logged-in user, or null. `isPending` is true until the server has answered once. */
 export function useMe() {

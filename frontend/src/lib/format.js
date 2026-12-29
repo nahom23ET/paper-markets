@@ -24,9 +24,15 @@ export function formatChance(value) {
   return Math.round(value * 100) + '%'
 }
 
-/** The middle of the quote, or the last trade when one side is empty. */
+/**
+ * The middle of the quote, or the last trade when one side is empty. With a wide gap the middle
+ * means little, so then it is the last trade as well, as long as it lies inside the gap.
+ */
 export function chance({ yesBid, yesAsk, lastPrice }) {
-  if (yesBid != null && yesAsk != null) return (yesBid + yesAsk) / 2
+  if (yesBid != null && yesAsk != null) {
+    const wide = roundPrice(yesAsk - yesBid) >= 0.1 && lastPrice != null
+    return wide ? Math.min(Math.max(lastPrice, yesBid), yesAsk) : (yesBid + yesAsk) / 2
+  }
   return lastPrice ?? yesBid ?? yesAsk ?? null
 }
 

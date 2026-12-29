@@ -4,6 +4,7 @@ import com.papermarkets.market.adapter.MarketDataProvider;
 import com.papermarkets.market.adapter.ProviderUnavailableException;
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.EnumMap;
 import java.util.List;
@@ -20,6 +21,7 @@ public class MarketSyncService {
 
   private static final Logger log = LoggerFactory.getLogger(MarketSyncService.class);
   private static final Duration STALE_AFTER = Duration.ofMinutes(4);
+  private static final Duration CLOCK_TOLERANCE = Duration.ofMinutes(1);
   private static final int REFRESH_LIMIT = 300;
 
   private final Map<MarketSource, MarketDataProvider> providers = new EnumMap<>(MarketSource.class);
@@ -40,13 +42,18 @@ public class MarketSyncService {
 
   /** Finds active markets, then refreshes known ones that discovery no longer returns. */
   public void sync(MarketSource source) {
+    Instant now = clock.instant();
     MarketDataProvider provider = providers.get(source);
     try {
       List<MarketSnapshot> found = provider.discoverMarkets();
       writer.upsert(found);
       List<String> stale =
           markets
-              .findStale(source, clock.instant().minus(STALE_AFTER), Limit.of(REFRESH_LIMIT))
+              .findStale(
+                  source,
+                  now.minus(STALE_AFTER),
+                  now.plus(CLOCK_TOLERANCE),
+                  Limit.of(REFRESH_LIMIT))
               .stream()
               .map(Market::getExternalId)
               .toList();
@@ -57,6 +64,11 @@ public class MarketSyncService {
     } catch (ProviderUnavailableException e) {
       log.warn("Sync of {} failed, keeping existing data: {}", source, e.getCause().toString());
     }
+  }
+
+  /** Adds markets that were decided since then. Demo accounts replay trades in them. */
+  public void importFinished(MarketSource source, Instant since) {
+    writer.upsert(providers.get(source).fetchFinished(since));
   }
 
   /** Refreshes exactly these markets now. Throws when an exchange cannot answer. */

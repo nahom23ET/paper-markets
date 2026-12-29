@@ -32,6 +32,7 @@ public class FakeExchange implements MarketDataProvider {
   private final Clock clock;
   private final Map<String, MarketSnapshot> markets = new ConcurrentHashMap<>();
   private final Map<String, OrderBook> books = new ConcurrentHashMap<>();
+  private final Map<String, List<PricePoint>> histories = new ConcurrentHashMap<>();
   public final AtomicInteger bookCalls = new AtomicInteger();
   public volatile boolean down;
 
@@ -54,6 +55,10 @@ public class FakeExchange implements MarketDataProvider {
             List.of(new Level(new BigDecimal(bid), new BigDecimal(bidSize))),
             List.of(new Level(new BigDecimal(ask), new BigDecimal(askSize))),
             clock.instant()));
+  }
+
+  public void setHistory(String id, List<PricePoint> points) {
+    histories.put(id, points);
   }
 
   public void close(String id) {
@@ -136,7 +141,8 @@ public class FakeExchange implements MarketDataProvider {
   @Override
   public List<PricePoint> fetchHistory(MarketRef market, HistoryRange range, Instant openedAt) {
     failIfDown();
-    return List.of(new PricePoint(clock.instant(), new BigDecimal("0.41")));
+    return histories.getOrDefault(
+        market.externalId(), List.of(new PricePoint(clock.instant(), new BigDecimal("0.41"))));
   }
 
   private void failIfDown() {

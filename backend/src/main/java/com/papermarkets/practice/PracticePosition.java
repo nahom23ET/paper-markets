@@ -57,4 +57,8 @@ class PracticePosition extends Holding {
   Outcome getOutcome() {
     return outcome;
   }
+
+  BigDecimal getReserved() {
+    return reserved;
+  }
 }

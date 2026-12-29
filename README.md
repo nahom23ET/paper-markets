@@ -13,10 +13,11 @@ and Kalshi. There is no real money and no crypto, and no order ever leaves the a
 - **Real markets.** Thousands of open markets with search, categories, price charts, order books and live prices.
 - **Paper trading.** Buy and sell Yes or No at the real best bid or ask, limited to the size shown there.
   Old quotes are refused.
-- **Portfolio and payouts.** Live value, profit and loss, trade history, and payouts from the real results.
+- **Demo account.** One click opens an account of your own with a month of example trades at real past prices.
+- **Portfolio and payouts.** Live value and a chart of it over time, profit and loss, trade history, and payouts from the real results.
 - **Analytics.** Win rate, Brier score, and a calibration chart that compares entry prices with outcomes.
 - **Practice exchange.** Copies of real markets where users trade with each other through a matching engine:
-  limit orders, price-time priority, partial fills, cancelling and self-trade prevention.
+  limit orders, price-time priority, partial fills, cancelling and self-trade prevention. Clearly marked bots keep orders near the real price.
 - **Leaderboard** by account value.
 
 ## Architecture
@@ -82,10 +83,10 @@ For development you need JDK 25 and Node 26. The commands are in [CLAUDE.md](CLA
 ## Tests
 | What | How many | Runs on |
 |---|---|---|
-| Backend unit tests | 43 | Every push |
-| Backend integration tests on a real PostgreSQL | 64 | Every push |
-| Frontend tests | 22 | Every push |
-| Browser tests against live exchange data | 5 | By hand, because they depend on the exchanges |
+| Backend unit tests | 52 | Every push |
+| Backend integration tests on a real PostgreSQL | 78 | Every push |
+| Frontend tests | 36 | Every push |
+| Browser tests against live exchange data | 6 | By hand, because they depend on the exchanges |
 
 One integration test sends 320 random orders from 8 users at once, and then checks that no credit appeared or
 disappeared. Under load on a laptop the app answered 256 requests per second without an error, see
@@ -99,6 +100,7 @@ disappeared. Under load on a laptop the app answered 256 requests per second wit
 - [5. Practice exchange with separate credits](docs/adr/0005-practice-exchange.md)
 - [6. Server-sent events for live prices](docs/adr/0006-server-sent-events.md)
 - [7. Deployment behind one proxy](docs/adr/0007-deployment.md)
+- [8. Practice bots and demo accounts](docs/adr/0008-bots-and-demo-accounts.md)
 
 See also the [security review](docs/security-review.md).
 
@@ -106,6 +108,6 @@ See also the [security review](docs/security-review.md).
 - Paper trades do not move the real market, so large traders have it easier here than in reality.
 - The server is meant to run as a single instance. Rate limits, caches and live streams live in its memory.
 - There is no email address on accounts, so a forgotten password cannot be reset.
-- The practice exchange has no automatic traders. Its books are empty until users place orders.
+- Demo accounts cannot be opened again after logging out.
 
 Not affiliated with Polymarket or Kalshi.

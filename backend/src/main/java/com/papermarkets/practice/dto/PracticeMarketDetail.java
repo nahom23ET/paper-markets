@@ -8,7 +8,8 @@ import java.util.List;
 public record PracticeMarketDetail(
     PracticeMarketSummary market, List<Level> bids, List<Level> asks, List<Fill> recentFills) {
 
-  public record Level(BigDecimal price, long size) {}
+  /** {@code bots} is true when only practice bots offer this price. */
+  public record Level(BigDecimal price, long size, boolean bots) {}
 
   public record Fill(BigDecimal yesPrice, long quantity, String kind, Instant createdAt) {}
 }

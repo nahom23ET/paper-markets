@@ -20,7 +20,7 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 public class PriceStreamService {
 
   static final int MAX_MARKETS_PER_STREAM = 60;
-  static final int MAX_STREAMS_PER_ADDRESS = 10;
+  static final int MAX_STREAMS_PER_ADDRESS = 20;
   private static final int MAX_STREAMS = 500;
 
   /** Each watched market is polled at an exchange, so visitors together may not watch them all. */

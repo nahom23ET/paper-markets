@@ -10,11 +10,14 @@ import com.papermarkets.user.dto.MeResponse;
 import com.papermarkets.user.dto.SignupRequest;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
+import java.time.Instant;
 import java.util.Optional;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
@@ -61,8 +64,10 @@ public class UserService {
     String hash = encoder.encode(password);
     try {
       return transactions.execute(status -> {
-        User user = users.saveAndFlush(new User(request.username(), hash, clock.instant()));
-        ledger.openAccounts(user.getId());
+        User user =
+            users.saveAndFlush(
+                new User(UserKind.PERSON, request.username(), hash, clock.instant()));
+        ledger.openAccounts(user.getId(), clock.instant());
         return new CurrentUser(user.getId(), user.getUsername());
       });
     } catch (DataIntegrityViolationException e) {
@@ -70,9 +75,22 @@ public class UserService {
     }
   }
 
+  /**
+   * Creates a bot or a demo account, which nobody can log in to. Runs in the caller's transaction.
+   *
+   * @param startedAt when the starting credits were given
+   */
+  @Transactional(propagation = Propagation.MANDATORY)
+  public CurrentUser createWithoutPassword(UserKind kind, String username, Instant startedAt) {
+    User user = users.saveAndFlush(new User(kind, username, null, clock.instant()));
+    ledger.openAccounts(user.getId(), startedAt);
+    return new CurrentUser(user.getId(), username);
+  }
+
   /** Answers the same way, and just as slowly, whether the username or the password is wrong. */
   public CurrentUser authenticate(LoginRequest request) {
-    Optional<User> user = users.findByUsername(request.username());
+    Optional<User> user =
+        users.findByUsername(request.username()).filter(u -> u.getKind() == UserKind.PERSON);
     String hash = user.map(User::getPasswordHash).orElse(decoyHash);
     boolean matches = encoder.matches(request.password(), hash);
     if (user.isEmpty() || !matches) {
@@ -86,7 +104,8 @@ public class UserService {
     return new MeResponse(
         user.username(),
         account(user, AccountKind.MAIN).getBalance(),
-        account(user, AccountKind.PRACTICE).available());
+        account(user, AccountKind.PRACTICE).available(),
+        users.findById(user.id()).orElseThrow().getKind() == UserKind.DEMO);
   }
 
   private Account account(CurrentUser user, AccountKind kind) {

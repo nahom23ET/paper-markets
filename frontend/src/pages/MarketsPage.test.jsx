@@ -1,0 +1,104 @@
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, expect, test, vi } from 'vitest'
+import App from '../App.jsx'
+import { guest, market, me, page, serve } from '../test/server.js'
+
+beforeEach(() => {
+  document.cookie = 'XSRF-TOKEN=token-1'
+  window.scrollTo = vi.fn()
+  window.history.replaceState(null, '', '/')
+})
+
+const markets = (answer = () => page([market()])) => serve({ 'GET /auth/me': guest, 'GET /markets': answer })
+const lastSearch = (calls) => Object.fromEntries(calls.filter((c) => c.name === 'GET /markets').at(-1).url.searchParams)
+
+test('the logo clears a search, also in the search box', async () => {
+  window.history.replaceState(null, '', '/?q=fed')
+  const calls = markets()
+  render(<App />)
+  const box = screen.getByRole('searchbox')
+  expect(box).toHaveValue('fed')
+  await userEvent.click(screen.getByRole('link', { name: 'Paper Markets' }))
+  expect(box).toHaveValue('')
+  await waitFor(() => expect(lastSearch(calls).q).toBeUndefined())
+})
+
+test('choosing a category right after typing keeps both', async () => {
+  const calls = markets()
+  render(<App />)
+  await userEvent.type(screen.getByRole('searchbox'), 'fed')
+  await userEvent.click(screen.getByRole('button', { name: 'Politics' }))
+  await new Promise((done) => setTimeout(done, 400))
+  expect(lastSearch(calls)).toMatchObject({ q: 'fed', category: 'POLITICS' })
+  expect(screen.getByRole('searchbox')).toHaveValue('fed')
+})
+
+test('typing searches by itself after a moment', async () => {
+  const calls = markets()
+  render(<App />)
+  await userEvent.type(screen.getByRole('searchbox'), 'rain')
+  await waitFor(() => expect(lastSearch(calls).q).toBe('rain'))
+  expect(window.location.search).toBe('?q=rain')
+})
+
+test('nonsense in the address falls back to the defaults', async () => {
+  window.history.replaceState(null, '', '/?category=NOPE&sort=NOPE&source=NOPE&page=-3')
+  const calls = markets()
+  render(<App />)
+  expect(await screen.findByText('Will it rain?')).toBeInTheDocument()
+  expect(lastSearch(calls)).toEqual({ sort: 'VOLUME', page: '0', size: '24' })
+})
+
+test('a page after the last one goes to the last one', async () => {
+  window.history.replaceState(null, '', '/?page=99999')
+  const calls = markets(({ url }) => {
+    const wanted = Number(url.searchParams.get('page'))
+    return page(wanted > 2 ? [] : [market()], { page: wanted, totalPages: 3 })
+  })
+  render(<App />)
+  expect(await screen.findByText('Page 3 of 3')).toBeInTheDocument()
+  expect(lastSearch(calls).page).toBe('2')
+})
+
+test('the next page starts at the top', async () => {
+  markets(() => page([market()], { totalPages: 3 }))
+  render(<App />)
+  const next = await screen.findByRole('button', { name: 'Next' })
+  window.scrollTo.mockClear()
+  await userEvent.click(next)
+  expect(window.scrollTo).toHaveBeenCalledWith(0, 0)
+})
+
+test('explains why a demo could not start', async () => {
+  serve({
+    'GET /auth/me': guest, 'GET /markets': () => page(Array.from({ length: 6 }, (_, i) => market({ id: i + 1 }))),
+    'GET /markets/1/history': () => [],
+    'POST /auth/demo': () => [503, { code: 'DEMO_NOT_READY', detail: 'The demo is still being prepared.' }],
+  })
+  render(<App />)
+  await userEvent.click(await screen.findByRole('button', { name: 'Try the demo' }))
+  expect(await screen.findByText('The demo is still being prepared.')).toBeInTheDocument()
+})
+
+test('a visitor starts a demo without a form and lands on its portfolio', async () => {
+  let started = false
+  window.history.replaceState(null, '', '/login')
+  serve({
+    'GET /auth/me': () => (started ? me({ username: 'demo-1', demo: true }) : guest()),
+    'POST /auth/demo': () => {
+      started = true
+      return [201, me({ username: 'demo-1', demo: true })]
+    },
+    'GET /portfolio': () => ({ cash: 9000, positionsValue: 1500, equity: 10500, unrealizedPnl: 20, realizedPnl: 480 }),
+    'GET /portfolio/history': () => [{ at: '2026-12-01T00:00:00Z', value: 10000 }, { at: '2026-12-29T00:00:00Z', value: 10500 }],
+    'GET /portfolio/positions': () => page([]),
+    'GET /portfolio/payouts': () => page([]),
+    'GET /portfolio/trades': () => page([]),
+  })
+  render(<App />)
+  await userEvent.click(await screen.findByRole('button', { name: /Try the demo/ }))
+  expect(await screen.findByText('This is your own demo account.', {}, { timeout: 8000 })).toBeInTheDocument()
+  expect(screen.getByText('Demo account')).toBeInTheDocument()
+  expect(window.location.pathname).toBe('/portfolio')
+})

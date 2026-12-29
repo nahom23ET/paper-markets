@@ -60,7 +60,7 @@ class MarketSyncJob {
     quotes.refresh(markets.findHeld().stream().filter(Market::isOpen).toList());
   }
 
-  @Scheduled(fixedDelay = 15, timeUnit = TimeUnit.SECONDS)
+  @Scheduled(fixedDelay = 5, timeUnit = TimeUnit.SECONDS)
   void heartbeat() {
     stream.heartbeat();
   }

@@ -1,4 +1,5 @@
-import { Link, NavLink, Outlet } from 'react-router'
+import { useEffect } from 'react'
+import { Link, NavLink, Outlet, useLocation, useNavigationType } from 'react-router'
 import { Icon } from './icons.jsx'
 import { useAuthAction, useMe } from '../lib/auth.js'
 import { formatCredits } from '../lib/format.js'
@@ -30,7 +31,7 @@ function AccountMenu() {
   return (
     <div className="flex items-center gap-2 text-sm sm:gap-4">
       <div className="text-right leading-tight">
-        <div className="text-muted text-xs">{me.data.username}</div>
+        <div className={'text-xs ' + (me.data.demo ? 'text-brand font-semibold' : 'text-muted')}>{me.data.demo ? 'Demo account' : me.data.username}</div>
         <div className="font-bold tabular-nums" data-testid="balance">
           {formatCredits(me.data.balance)} credits
         </div>
@@ -42,27 +43,38 @@ function AccountMenu() {
   )
 }
 
+/** A new page starts at the top. Going back leaves the position to the browser. */
+function useScrollToTop() {
+  const { pathname, search } = useLocation()
+  const page = new URLSearchParams(search).get('page')
+  const type = useNavigationType()
+  useEffect(() => {
+    if (type !== 'POP') window.scrollTo(0, 0)
+  }, [pathname, page, type])
+}
+
 export default function Layout() {
+  useScrollToTop()
   return (
-    <div className="flex min-h-screen flex-col max-md:pb-16">
+    <div className="flex min-h-screen flex-col max-lg:pb-16">
       <header className="bg-ink sticky top-0 z-20">
         <div className="mx-auto flex min-h-16 max-w-7xl items-center gap-x-8 px-4">
           <NavLink to="/" className="flex items-center gap-2.5 text-lg font-extrabold tracking-tight whitespace-nowrap">
             <img src="/favicon.svg" alt="" className="size-8" />
             <span className="max-[430px]:sr-only">Paper Markets</span>
           </NavLink>
-          <nav aria-label="Main" className="max-md:bg-panel max-md:border-line flex gap-1 text-sm max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-20 max-md:border-t max-md:px-1 max-md:pb-[env(safe-area-inset-bottom)]">
+          <nav aria-label="Main" className="max-lg:bg-panel max-lg:border-line flex gap-1 text-sm max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-20 max-lg:border-t max-lg:px-1 max-lg:pb-[env(safe-area-inset-bottom)]">
             {LINKS.map(([to, label, icon]) => (
               <NavLink
                 key={to}
                 to={to}
                 end={to === '/'}
                 className={({ isActive }) =>
-                  'flex items-center rounded-xl font-semibold transition-colors max-md:min-h-15 max-md:min-w-0 max-md:flex-1 max-md:flex-col max-md:justify-center max-md:gap-1 max-md:text-[11px] md:min-h-10 md:px-3.5 ' +
-                  (isActive ? 'text-brand md:bg-raised md:text-text' : 'text-muted hover:text-text')
+                  'flex items-center rounded-xl font-semibold transition-colors max-lg:min-h-15 max-lg:min-w-0 max-lg:flex-1 max-lg:flex-col max-lg:justify-center max-lg:gap-1 max-lg:text-[11px] lg:min-h-10 lg:px-3.5 ' +
+                  (isActive ? 'text-brand lg:bg-raised lg:text-text' : 'text-muted hover:text-text')
                 }
               >
-                <Icon name={icon} className="size-5.5 md:hidden" />
+                <Icon name={icon} className="size-5.5 lg:hidden" />
                 {label}
               </NavLink>
             ))}

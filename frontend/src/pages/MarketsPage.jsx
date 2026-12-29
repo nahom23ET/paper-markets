@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
+import DemoButton from '../components/DemoButton.jsx'
 import Featured from '../components/Featured.jsx'
 import { Icon } from '../components/icons.jsx'
 import MarketCard from '../components/MarketCard.jsx'
@@ -17,29 +18,43 @@ function pickFeatured(items) {
   return items.find((m) => chance(m) >= 0.15 && chance(m) <= 0.85)
 }
 
+const SORTS = [['VOLUME', 'Most traded today'], ['CLOSING', 'Closing soon'], ['NEWEST', 'Newest']]
+
+/** Anybody can type an address, so unknown values fall back to the default. */
+const known = (options, value, fallback = '') => (options.some(([v]) => v === value) ? value : fallback)
+
 export default function MarketsPage() {
   // Filters live in the URL, so a search can be shared and the back button works.
   const [params, setParams] = useSearchParams()
   const filters = {
     q: params.get('q') ?? '',
-    category: params.get('category') ?? '',
-    source: params.get('source') ?? '',
-    sort: params.get('sort') ?? 'VOLUME',
-    page: Number(params.get('page') ?? 0) || 0,
+    category: known(CATEGORIES, params.get('category')),
+    source: known(Object.entries(SOURCES), params.get('source')),
+    sort: known(SORTS, params.get('sort'), 'VOLUME'),
+    page: Math.min(Math.max(Math.trunc(Number(params.get('page'))) || 0, 0), 1000),
   }
-  const update = (changes) => {
-    const next = { ...filters, page: 0, ...changes }
-    setParams(query({ ...next, page: next.page || '', sort: next.sort === 'VOLUME' ? '' : next.sort }))
-  }
-
   const [text, setText] = useState(filters.q)
+  const [typing, setTyping] = useState(false)
+  const [urlText, setUrlText] = useState(filters.q)
+  if (urlText !== filters.q) {
+    // The address changed: by our own search below, or by the back button or the logo.
+    setUrlText(filters.q)
+    if (text.trim() !== filters.q && !typing) setText(filters.q)
+  }
+  const update = (changes, options) => {
+    // The text goes along, so a click right after typing does not lose it.
+    const next = { ...filters, q: text.trim(), page: 0, ...changes }
+    setParams(query({ ...next, page: next.page || '', sort: next.sort === 'VOLUME' ? '' : next.sort }), options)
+  }
   useEffect(() => {
-    if (text === filters.q) return undefined
-    const timer = setTimeout(() => update({ q: text }), 300)
+    if (!typing) return undefined
+    const timer = setTimeout(() => {
+      setTyping(false)
+      if (text.trim() !== filters.q) update()
+    }, 300)
     return () => clearTimeout(timer)
-    // Only typing starts a search. Other filter changes must not restart the timer.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [text])
+  }, [text, typing, params])
 
   const markets = useQuery({
     queryKey: ['markets', filters],
@@ -48,6 +63,12 @@ export default function MarketsPage() {
     refetchInterval: 60_000,
   })
   const items = markets.data?.items ?? []
+  const lastPage = Math.max((markets.data?.totalPages ?? 1) - 1, 0)
+  const pastTheEnd = markets.isSuccess && !markets.isPlaceholderData && filters.page > lastPage
+  useEffect(() => {
+    if (pastTheEnd) update({ page: lastPage }, { replace: true })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pastTheEnd, lastPage])
   const quotes = useLivePrices(items.map((m) => m.id))
   const me = useMe()
   const front = !filters.q && !filters.category && !filters.source && filters.sort === 'VOLUME' && filters.page === 0
@@ -62,9 +83,12 @@ export default function MarketsPage() {
           <p className="max-w-2xl text-lg leading-snug font-medium">
             Trade real Polymarket and Kalshi questions with 10,000 simulated credits, and find out how good your forecasts are.
           </p>
-          <Link to="/signup" className="bg-text text-ink hover:bg-brand grid min-h-11 place-items-center rounded-xl px-5 font-bold transition-colors">
-            Start with 10,000 credits
-          </Link>
+          <div className="flex flex-wrap gap-3 max-sm:w-full max-sm:*:flex-1">
+            <Link to="/signup" className="bg-text text-ink hover:bg-brand grid min-h-11 place-items-center rounded-xl px-5 text-center font-bold transition-colors">
+              Create an account
+            </Link>
+            <DemoButton />
+          </div>
         </div>
       )}
       <div className="-mx-4 mb-4 flex gap-1.5 overflow-x-auto px-4 py-1 [scrollbar-width:none]" role="group" aria-label="Category">
@@ -91,7 +115,10 @@ export default function MarketsPage() {
           type="search"
           value={text}
           maxLength={100}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => {
+            setText(e.target.value)
+            setTyping(true)
+          }}
           placeholder="Search markets"
           aria-label="Search markets"
           className="field w-full pl-11!"
@@ -106,9 +133,7 @@ export default function MarketsPage() {
           ))}
         </select>
         <select aria-label="Sort by" value={filters.sort} onChange={(e) => update({ sort: e.target.value })} className="field max-sm:flex-1">
-          <option value="VOLUME">Most traded today</option>
-          <option value="CLOSING">Closing soon</option>
-          <option value="NEWEST">Newest</option>
+          {SORTS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
       </div>
 

@@ -78,7 +78,7 @@ export default function PracticeMarketPage() {
   })
 
   if (detail.isPending) return <Loading label="Loading market" />
-  if (detail.isError) return <ErrorNote error={detail.error} onRetry={detail.refetch} />
+  if (detail.isError) return <ErrorNote error={detail.error} onRetry={detail.refetch} back={['/practice', 'Back to the practice exchange']} />
 
   const { market, bids, asks, recentFills } = detail.data
   const labels = { YES: market.yesLabel, NO: market.noLabel }
@@ -87,7 +87,7 @@ export default function PracticeMarketPage() {
   const refresh = () => Promise.all([refreshMine(), client.invalidateQueries({ queryKey: ['practice'] })])
 
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21.5rem]">
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21.5rem]">
       <div className="max-lg:contents lg:space-y-6">
         <header className="max-lg:order-1">
           <Link to="/practice" className="text-brand text-sm font-semibold">Practice exchange</Link>
@@ -105,6 +105,9 @@ export default function PracticeMarketPage() {
         </header>
         <Panel title={`Order book: ${labels[outcome]}`} className="max-lg:order-3">
           <OrderBook book={{ bids, asks }} outcome={outcome} />
+          {[...bids, ...asks].some((l) => l.bots) && (
+            <p className="text-muted mt-3 text-[13px]">Prices marked “bot” come only from practice bots, which follow the real market.</p>
+          )}
         </Panel>
         {loggedIn && held.length > 0 && (
           <Panel title="My shares" className="max-lg:order-4">
@@ -143,7 +146,7 @@ export default function PracticeMarketPage() {
         </Panel>
       </div>
       <div className="max-lg:order-2 lg:sticky lg:top-20">
-        <OrderTicket market={market} outcome={outcome} free={free} onPlaced={refresh}
+        <OrderTicket market={market} book={{ bids, asks }} outcome={outcome} free={free} onPlaced={refresh}
           onOutcome={(value) => setParams({ outcome: value }, { replace: true })} />
       </div>
     </div>

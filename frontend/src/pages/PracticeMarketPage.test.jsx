@@ -65,3 +65,20 @@ test('refuses prices outside 0.01 to 0.99', async () => {
     expect(await screen.findByRole('button', { name: /^Buy Yes/ })).toBeDisabled()
   }
 })
+
+test('starts at a price that would trade, and marks the prices of bots', async () => {
+  serve({
+    'GET /auth/me': () => me(),
+    'GET /practice/markets/5': () => ({ ...detail, asks: [{ price: 0.45, size: 5, bots: true }] }),
+    'GET /practice/positions': () => page([]),
+    'GET /practice/orders': () => page([]),
+  })
+  render(<App />)
+  const price = await screen.findByLabelText('Price')
+  expect(price).toHaveValue('0.45')
+  await userEvent.click(screen.getByRole('button', { name: 'No' }))
+  expect(price).toHaveValue('0.60')
+  expect(screen.getAllByText('bot')).toHaveLength(1)
+  await userEvent.clear(price)
+  expect(price).toHaveValue('')
+})

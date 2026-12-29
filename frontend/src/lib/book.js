@@ -1,6 +1,6 @@
 import { roundPrice } from './format.js'
 
-const mirror = ({ price, size }) => ({ price: roundPrice(1 - price), size })
+const mirror = (level) => ({ ...level, price: roundPrice(1 - level.price) })
 
 /** The same book seen from one outcome. A Yes bid at 0.40 is a No ask at 0.60. */
 export function bookFor(book, outcome) {

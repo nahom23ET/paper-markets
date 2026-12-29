@@ -10,8 +10,10 @@ import org.springframework.stereotype.Component;
 class PracticeJob {
 
   private final PracticeMarketService practice;
+  private final PracticeBots bots;
 
-  PracticeJob(PracticeMarketService practice) {
+  PracticeJob(PracticeMarketService practice, PracticeBots bots) {
+    this.bots = bots;
     this.practice = practice;
   }
 
@@ -23,5 +25,15 @@ class PracticeJob {
   @Scheduled(initialDelay = 45, fixedDelay = 60, timeUnit = TimeUnit.SECONDS)
   void settle() {
     practice.settleResolved();
+  }
+
+  @Scheduled(initialDelay = 50, fixedDelay = 60, timeUnit = TimeUnit.SECONDS)
+  void quote() {
+    bots.quoteAll();
+  }
+
+  @Scheduled(initialDelay = 10, fixedDelay = 60, timeUnit = TimeUnit.MINUTES)
+  void tidy() {
+    bots.forgetOldQuotes();
   }
 }

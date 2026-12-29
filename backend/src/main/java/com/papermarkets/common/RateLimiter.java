@@ -17,11 +17,15 @@ public class RateLimiter {
 
   @ConfigurationProperties("app.rate-limit")
   public record Limits(
-      int requestsPerMinute, int loginsPerMinute, int signupsPerHour, int tradesPerMinute) {}
+      int requestsPerMinute,
+      int loginsPerMinute,
+      int signupsPerHour,
+      int tradesPerMinute,
+      int demosPerDay) {}
 
   private final Limits limits;
   private final Cache<String, Bucket> buckets =
-      Caffeine.newBuilder().maximumSize(50_000).expireAfterAccess(Duration.ofHours(1)).build();
+      Caffeine.newBuilder().maximumSize(50_000).expireAfterAccess(Duration.ofDays(1)).build();
 
   public RateLimiter(Limits limits) {
     this.limits = limits;
@@ -44,6 +48,12 @@ public class RateLimiter {
     check("signup:" + ip, limits.signupsPerHour(), Duration.ofHours(1));
   }
 
+  /** Demo accounts need no name or password, so there is also a limit for everybody together. */
+  public void checkDemo(String ip) {
+    check("demo-ip:" + ip, Math.ceilDiv(limits.demosPerDay(), 20), Duration.ofHours(1));
+    check("demo", limits.demosPerDay(), Duration.ofDays(1));
+  }
+
   public void checkTrade(long userId) {
     check("trade:" + userId, limits.tradesPerMinute(), Duration.ofMinutes(1));
   }
@@ -54,6 +64,8 @@ public class RateLimiter {
             key,
             k ->
                 Bucket.builder()
+                    // Not the wall clock: if that is set back, buckets would stop refilling.
+                    .withNanosecondPrecision()
                     .addLimit(l -> l.capacity(capacity).refillGreedy(capacity, period))
                     .build());
     ConsumptionProbe probe = bucket.tryConsumeAndReturnRemaining(1);
