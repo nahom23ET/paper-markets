@@ -8,17 +8,17 @@ A box is ticked only after the behaviour was seen working, by a test or in the r
 - [x] Backend checks: Spotless, unit tests, integration tests on Testcontainers
 - [x] Frontend checks: ESLint, Vitest, production build
 - [x] GitHub Actions workflow written (backend, frontend, secret scan)
-- [ ] Private GitHub repository `paper-markets` created and pushed
+- [x] Private GitHub repository `paper-markets` created and pushed
 - [ ] GitHub Actions run is green
 
 ## 1. Market data
-- [ ] Polymarket and Kalshi adapters behind one interface, read-only
-- [ ] Timeouts, retries with exponential backoff, circuit breaker, caching
-- [ ] Scheduled ingestion that survives one source being down
-- [ ] Search, category filter, source filter, sort, pagination
-- [ ] Order book and price history endpoints
-- [ ] Live prices over SSE
-- [ ] Market list in the UI
+- [x] Polymarket and Kalshi adapters behind one interface, read-only
+- [x] Timeouts, retries with exponential backoff, circuit breaker, caching
+- [x] Scheduled ingestion that survives one source being down
+- [x] Search, category filter, source filter, sort, pagination
+- [x] Order book and price history endpoints
+- [x] Live prices over SSE
+- [x] Market list in the UI
 
 ## 2. Auth
 - [ ] Sign up, login, logout with server-side sessions

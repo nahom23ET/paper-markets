@@ -15,7 +15,7 @@ export default [
     },
     plugins: { 'react-refresh': reactRefresh },
     rules: {
-      eqeqeq: 'error',
+      eqeqeq: ['error', 'always', { null: 'ignore' }],
       'no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
       'react-refresh/only-export-components': ['error', { allowConstantExport: true }],
     },

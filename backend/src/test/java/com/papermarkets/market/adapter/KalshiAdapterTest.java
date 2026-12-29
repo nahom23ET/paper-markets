@@ -1,0 +1,133 @@
+package com.papermarkets.market.adapter;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.papermarkets.market.Category;
+import com.papermarkets.market.HistoryRange;
+import com.papermarkets.market.MarketRef;
+import com.papermarkets.market.MarketSnapshot;
+import com.papermarkets.market.MarketStatus;
+import com.papermarkets.market.OrderBook;
+import java.io.IOException;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.List;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.springframework.web.client.RestClient;
+
+/** Payloads are trimmed copies of real responses from December 2026. */
+class KalshiAdapterTest {
+
+  private StubServer server;
+  private KalshiAdapter adapter;
+
+  @BeforeEach
+  void start() throws IOException {
+    server = new StubServer();
+    adapter = new KalshiAdapter(RestClient.builder(), server.properties(), Clock.systemUTC());
+  }
+
+  @AfterEach
+  void stop() {
+    server.close();
+  }
+
+  private static String market(String ticker, String volume, String status, String extra) {
+    return """
+    {"ticker":"%s","title":"Who will win?","yes_sub_title":"Alice","market_type":"binary",
+     "notional_value_dollars":"1.0000","status":"%s","yes_bid_dollars":"0.4000",
+     "yes_ask_dollars":"0.4200","last_price_dollars":"0.4100","volume_24h_fp":"%s",
+     "volume_fp":"900.50","close_time":"2027-01-01T04:59:00Z"%s}\
+    """
+        .formatted(ticker, status, volume, extra);
+  }
+
+  private static String events(String cursor, String... markets) {
+    return """
+    {"cursor":"%s","events":[{"title":"The race","category":"Elections",
+     "series_ticker":"KXRACE","markets":[%s]}]}\
+    """
+        .formatted(cursor, String.join(",", markets));
+  }
+
+  @Test
+  void keepsBusyMarketsAndContinuesTheSweepNextTime() {
+    server
+        .reply(
+            200, events("page2", market("A", "500", "active", ""), market("B", "3", "active", "")))
+        .reply(200, events("page3", market("C", "100", "active", "")))
+        .reply(200, events("", market("D", "100", "active", "")));
+    List<MarketSnapshot> first = adapter.discoverMarkets();
+    assertThat(first).extracting(MarketSnapshot::externalId).containsExactly("A", "C");
+    assertThat(first.getFirst().title()).isEqualTo("Who will win?: Alice");
+    assertThat(first.getFirst().category()).isEqualTo(Category.POLITICS);
+    assertThat(first.getFirst().seriesTicker()).isEqualTo("KXRACE");
+
+    assertThat(adapter.discoverMarkets())
+        .extracting(MarketSnapshot::externalId)
+        .containsExactly("D");
+    assertThat(server.requests.get(2)).contains("cursor=page3");
+  }
+
+  @ParameterizedTest
+  @CsvSource(
+      delimiter = '|',
+      textBlock =
+          """
+          finalized  | "result":"yes","settlement_value_dollars":"1.0000"    | RESOLVED | 1
+          finalized  | "result":"no","settlement_value_dollars":"0.0000"     | RESOLVED | 0
+          finalized  | "result":"scalar","settlement_value_dollars":"0.3700" | RESOLVED | 0.37
+          finalized  | "result":"no"                                         | RESOLVED | 0
+          finalized  | "result":""                                           | CLOSED   |
+          # the result is known here, but it can still be disputed
+          determined | "result":"yes","settlement_value_dollars":"1.0000"    | CLOSED   |
+          disputed   | "result":"yes"                                        | CLOSED   |
+          inactive   | "result":""                                           | PAUSED   |
+          """)
+  void paysOutOnlyFinalResults(String raw, String extra, MarketStatus status, String payout) {
+    server.reply(200, "{\"markets\":[" + market("A", "1", raw, "," + extra) + "]}");
+    MarketSnapshot m = adapter.fetchMarkets(List.of("A")).getFirst();
+    assertThat(m.status()).isEqualTo(status);
+    if (payout == null) {
+      assertThat(m.yesPayout()).isNull();
+    } else {
+      assertThat(m.yesPayout()).isEqualByComparingTo(payout);
+    }
+  }
+
+  @Test
+  void turnsNoBidsIntoYesAsks() {
+    server.reply(
+        200,
+        """
+        {"orderbooks":[{"ticker":"A","orderbook_fp":{
+          "yes_dollars":[["0.0100","200.00"],["0.4200","13.00"]],
+          "no_dollars":[["-0.0100","9.00"],["0.0000","9.00"],["0.4500","20.00"],["0.5600","17.00"]]}}]}\
+        """);
+    OrderBook book = adapter.fetchOrderBooks(List.of(new MarketRef("A", null, "S"))).get("A");
+    assertThat(book.bestBid().orElseThrow().price()).isEqualByComparingTo("0.42");
+    assertThat(book.bestAsk().orElseThrow().price()).isEqualByComparingTo("0.44");
+    assertThat(book.bestAsk().orElseThrow().size()).isEqualByComparingTo("17");
+    assertThat(book.asks()).hasSize(2);
+  }
+
+  @Test
+  void usesTheMiddleOfTheQuoteWhenNothingTraded() {
+    server.reply(
+        200,
+        """
+        {"candlesticks":[
+          {"end_period_ts":1797969600,"price":{"close_dollars":"0.3000"}},
+          {"end_period_ts":1797980400,"price":{"previous_dollars":"0.1200"},
+           "yes_ask":{"close_dollars":"0.1200"},"yes_bid":{"close_dollars":"0.1000"}}]}\
+        """);
+    var points =
+        adapter.fetchHistory(new MarketRef("A", null, "S"), HistoryRange.WEEK, Instant.EPOCH);
+    assertThat(points.get(0).price()).isEqualByComparingTo("0.30");
+    assertThat(points.get(1).price()).isEqualByComparingTo("0.11");
+  }
+}

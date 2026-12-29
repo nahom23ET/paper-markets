@@ -77,6 +77,18 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     return ResponseEntity.badRequest().body(problem);
   }
 
+  /** Gives every framework error (bad parameter, wrong method, unreadable body) a code as well. */
+  @Override
+  protected ResponseEntity<Object> handleExceptionInternal(
+      Exception ex, Object body, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+    HttpStatus known = HttpStatus.valueOf(status.value());
+    ProblemDetail problem =
+        known.is5xxServerError()
+            ? Problems.of(known, known.name(), "Something went wrong on our side.")
+            : Problems.of(known, known.name(), "The request is not valid.");
+    return ResponseEntity.status(status).headers(headers).body(problem);
+  }
+
   private static ResponseEntity<ProblemDetail> respond(ProblemDetail problem) {
     return ResponseEntity.status(problem.getStatus()).body(problem);
   }

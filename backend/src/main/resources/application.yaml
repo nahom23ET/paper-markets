@@ -60,3 +60,21 @@ springdoc:
 
 app:
   frontend-origin: ${FRONTEND_ORIGIN:http://localhost:5173}
+  jobs:
+    enabled: true
+  providers:
+    connect-timeout: 3s
+    read-timeout: 6s
+    retry:
+      attempts: 3
+      first-delay: 250ms
+    polymarket:
+      gamma-url: https://gamma-api.polymarket.com
+      clob-url: https://clob.polymarket.com
+      data-url: https://data-api.polymarket.com
+      discover-pages: 5
+    kalshi:
+      url: https://external-api-read.kalshi.com/trade-api/v2
+      discover-pages: 8
+      request-gap: 400ms
+      min-daily-volume: 100
