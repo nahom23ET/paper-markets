@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { lazy, Suspense } from 'react'
 import { Table, Td, Th } from '../components/Table.jsx'
-import { Empty, ErrorNote, Loading, Panel, Stat } from '../components/ui.jsx'
+import { Empty, ErrorNote, Loading, PageTitle, Panel, Stat } from '../components/ui.jsx'
 import { api } from '../lib/api.js'
 import { formatChance, formatPrice } from '../lib/format.js'
 
@@ -17,14 +17,14 @@ export default function AnalyticsPage() {
   const a = result.data
   return (
     <div className="space-y-6">
-      <h1 className="text-xl font-bold">Analytics</h1>
+      <PageTitle title="Analytics">How often you were right, and whether you paid a fair price for it.</PageTitle>
       <dl className="grid gap-4 sm:grid-cols-3">
         <Stat label="Win rate" value={formatChance(a.winRate)} hint={`${a.wins} of ${a.closedPositions} closed positions made a profit`} />
         <Stat label="Brier score" value={a.brierScore == null ? '-' : a.brierScore.toFixed(3)} hint="0 is perfect. Always paying 0.50 scores 0.250." />
         <Stat label="Resolved positions" value={a.forecasts} hint="Used for the calibration below" />
       </dl>
       <Panel title="Calibration">
-        <p className="text-muted mb-4 max-w-2xl text-sm">
+        <p className="text-muted mb-6 max-w-3xl text-[15px] leading-relaxed">
           A price of 0.70 says something is 70% likely. If you pay about 0.70 many times, about 70% of those should come true.
           The dashed line is that perfect match. Dots above it mean things came true more often than you paid for. Dots below mean you overpaid.
         </p>

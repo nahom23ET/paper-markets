@@ -1,9 +1,9 @@
 export function Panel({ title, action, className = '', children }) {
   return (
-    <section className={'bg-panel border-line rounded-xl border p-4 ' + className}>
+    <section className={'bg-panel rounded-2xl p-4 sm:p-5 ' + className}>
       {(title || action) && (
-        <div className="mb-3 flex items-center justify-between gap-3">
-          <h2 className="font-semibold">{title}</h2>
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <h2 className="text-lg font-bold tracking-tight">{title}</h2>
           {action}
         </div>
       )}
@@ -23,7 +23,7 @@ export function Button({ variant = 'primary', className = '', type = 'button', .
     <button
       type={type}
       className={
-        'rounded-lg px-4 py-2 font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ' +
+        'min-h-11 rounded-xl px-4 py-2 font-bold transition disabled:cursor-not-allowed disabled:opacity-50 ' +
         styles[variant] + ' ' + className
       }
       {...props}
@@ -33,7 +33,7 @@ export function Button({ variant = 'primary', className = '', type = 'button', .
 
 export function ErrorNote({ error, onRetry }) {
   return (
-    <div role="alert" className="border-no/40 bg-no/10 rounded-lg border p-3 text-sm">
+    <div role="alert" className="border-no/40 bg-no/10 rounded-xl border p-4 text-sm">
       <p>{error.message}</p>
       {onRetry && (
         <button type="button" onClick={onRetry} className="mt-2 font-semibold underline">
@@ -76,10 +76,19 @@ export function Pager({ page, totalPages, onPage }) {
 /** Use inside a <dl>. */
 export function Stat({ label, value, tone = '', hint }) {
   return (
-    <div className="bg-panel border-line rounded-xl border p-4">
+    <div className="bg-panel rounded-2xl p-4 sm:p-5">
       <dt className="text-muted text-sm">{label}</dt>
-      <dd className={'mt-1 text-2xl font-semibold ' + tone}>{value}</dd>
-      {hint && <dd className="text-muted mt-1 text-xs">{hint}</dd>}
+      <dd className={'mt-1 text-2xl font-extrabold tracking-tight tabular-nums sm:text-3xl ' + tone}>{value}</dd>
+      {hint && <dd className="text-muted mt-1.5 text-[13px]">{hint}</dd>}
+    </div>
+  )
+}
+
+export function PageTitle({ title, children }) {
+  return (
+    <div>
+      <h1 className="text-4xl leading-tight font-extrabold tracking-tight">{title}</h1>
+      {children && <p className="text-muted mt-2 max-w-3xl text-[15px] leading-relaxed">{children}</p>}
     </div>
   )
 }

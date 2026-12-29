@@ -6,8 +6,8 @@ import { useMe } from '../lib/auth.js'
 import { formatCredits, formatPrice, formatQuantity } from '../lib/format.js'
 import { Button, Panel } from './ui.jsx'
 
-const toggle = 'flex-1 min-w-0 truncate rounded-lg px-3 py-2 text-sm font-semibold '
-const field = 'bg-ink border-line w-full rounded-lg border px-3 py-2 tabular-nums'
+const toggle = 'flex-1 min-w-0 min-h-11 truncate rounded-xl px-3 py-2 text-sm font-bold transition-colors '
+const field = 'field w-full text-lg! font-bold tabular-nums'
 
 function describe(order, label) {
   const filled = `${formatQuantity(order.filled)} of ${formatQuantity(order.quantity)} ${label} filled.`
@@ -54,7 +54,7 @@ export default function OrderTicket({ market, outcome, onOutcome, free, onPlaced
   return (
     <Panel title="Limit order">
       <form onSubmit={submit} className="space-y-4">
-        <div role="group" aria-label="Side" className="bg-ink flex gap-1 rounded-xl p-1">
+        <div role="group" aria-label="Side" className="bg-ink flex gap-1 rounded-2xl p-1">
           {['BUY', 'SELL'].map((value) => (
             <button key={value} type="button" aria-pressed={side === value} onClick={change(() => setSide(value))}
               className={toggle + (side === value ? 'bg-raised' : 'text-muted')}>
@@ -94,12 +94,12 @@ export default function OrderTicket({ market, outcome, onOutcome, free, onPlaced
         {market.status !== 'OPEN' ? (
           <p className="text-muted text-sm">This market is not open for trading.</p>
         ) : me.data ? (
-          <Button type="submit" variant={outcome === 'YES' ? 'yes' : 'no'} className="w-full" disabled={total == null || place.isPending}>
+          <Button type="submit" variant={outcome === 'YES' ? 'yes' : 'no'} className="min-h-12 w-full" disabled={total == null || place.isPending}>
             <span className="line-clamp-1">{side === 'BUY' ? 'Buy' : 'Sell'} {labels[outcome]} at {validPrice ? formatPrice(Number(price)) : '-'}</span>
           </Button>
         ) : (
           <Link to="/login" state={{ from: location.pathname + location.search }}
-            className="bg-brand text-ink block rounded-lg px-4 py-2 text-center font-semibold">
+            className="bg-brand text-ink hover:bg-text grid min-h-12 place-items-center rounded-xl px-4 text-center font-bold transition-colors">
             Log in to trade
           </Link>
         )}
@@ -107,7 +107,7 @@ export default function OrderTicket({ market, outcome, onOutcome, free, onPlaced
           <p role="alert" className="text-no text-sm">{Object.values(place.error.errors)[0] ?? place.error.message}</p>
         )}
         {place.isSuccess && (
-          <p role="status" className="border-yes/40 bg-yes/10 rounded-lg border p-3 text-sm">{describe(place.data, labels[place.data.outcome])}</p>
+          <p role="status" className="bg-yes/12 rounded-xl p-3.5 text-sm leading-relaxed">{describe(place.data, labels[place.data.outcome])}</p>
         )}
       </form>
     </Panel>

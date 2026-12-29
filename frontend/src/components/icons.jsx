@@ -1,0 +1,25 @@
+const PATHS = {
+  POLITICS: 'M3 21h18M5 21V10m4.7 11V10m4.6 11V10M19 21V10M3 10h18L12 3z',
+  SPORTS: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3v18M5.6 5.6c3.6 3.6 3.6 9.200 0 12.800M18.400 5.600c-3.600 3.600-3.600 9.200 0 12.800',
+  CRYPTO: 'M12 2.500l8.200 4.750v9.500L12 21.500l-8.200-4.750v-9.500zM12 7.500l4 4.500-4 4.500-4-4.500z',
+  ECONOMICS: 'M4 20V13m5.300 7V9m5.400 11v-8M20 20V4',
+  TECH: 'M7 7h10v10H7zM10 3v4m4-4v4m-4 10v4m4-4v4M3 10h4m-4 4h4m10-4h4m-4 4h4',
+  CULTURE: 'M12 3l2.700 5.700 6.300.800-4.600 4.300 1.200 6.200L12 17l-5.600 3 1.200-6.200L3 9.500l6.300-.800z',
+  CLIMATE: 'M7 18.500a4.500 4.500 0 1 1 .600-8.950 5.500 5.500 0 0 1 10.600 1.700A3.700 3.700 0 0 1 17.500 18.500z',
+  OTHER: 'M9 9a3 3 0 1 1 4.200 2.750c-.800.400-1.200.950-1.200 1.750v.500M12 17.500v.010M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z',
+  markets: 'M4 4h6.500v6.500H4zM13.500 4H20v6.500h-6.500zM4 13.500h6.500V20H4zM13.500 13.500H20V20h-6.500z',
+  practice: 'M4 8h15m-4-4 4 4-4 4M20 16H5m4 4-4-4 4-4',
+  portfolio: 'M3.500 8h17v11.500h-17zM8.500 8V4.500h7V8M3.500 13h17',
+  analytics: 'M12 3a9 9 0 1 0 9 9M12 7.500a4.500 4.500 0 1 0 4.500 4.500M12 12l8-8',
+  leaderboard: 'M7.500 4h9v6a4.500 4.500 0 0 1-9 0zM7.500 6H4c0 3 1.200 4.500 3.700 4.700M16.500 6H20c0 3-1.200 4.500-3.700 4.700M12 14.500V20m-4 0h8',
+  search: 'M10.500 4a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13zM15.500 15.500 20.500 20.500',
+}
+
+export function Icon({ name, className = 'size-5' }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"
+      strokeLinejoin="round" className={'shrink-0 ' + className}>
+      <path d={PATHS[name] ?? PATHS.OTHER} />
+    </svg>
+  )
+}

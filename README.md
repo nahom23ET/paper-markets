@@ -5,6 +5,8 @@ and Kalshi. There is no real money and no crypto, and no order ever leaves the a
 
 [![CI](https://github.com/nahom23ET/paper-markets/actions/workflows/ci.yml/badge.svg)](https://github.com/nahom23ET/paper-markets/actions/workflows/ci.yml)
 
+![The home page with the most traded open question](docs/images/home.png)
+
 ![A market with its price chart, order book and trade ticket](docs/images/market.png)
 
 ## What it does

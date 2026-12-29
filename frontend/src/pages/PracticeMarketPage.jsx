@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams, useSearchParams } from 'react-router'
+import MarketImage from '../components/MarketImage.jsx'
 import OrderBook from '../components/OrderBook.jsx'
 import OrderTicket from '../components/OrderTicket.jsx'
 import { Table, Td, Th } from '../components/Table.jsx'
@@ -86,12 +87,15 @@ export default function PracticeMarketPage() {
   const refresh = () => Promise.all([refreshMine(), client.invalidateQueries({ queryKey: ['practice'] })])
 
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21.5rem]">
       <div className="max-lg:contents lg:space-y-6">
         <header className="max-lg:order-1">
           <Link to="/practice" className="text-brand text-sm font-semibold">Practice exchange</Link>
-          <h1 className="mt-1 text-xl leading-snug font-bold">{market.title}</h1>
-          <p className="text-muted mt-1 text-sm">
+          <div className="mt-3 flex items-center gap-4">
+            <MarketImage market={market} className="size-14 rounded-2xl sm:size-16" />
+            <h1 className="min-w-0 text-2xl leading-[1.12] font-extrabold tracking-tight sm:text-4xl">{market.title}</h1>
+          </div>
+          <p className="text-muted mt-3 text-sm">
             {formatQuantity(market.openPairs)} pairs open · closes {formatDate(market.closesAt)} ·{' '}
             <Link to={'/markets/' + market.marketId} className="text-brand font-semibold">real market</Link>
             {market.realYesBid != null && market.realYesAsk != null && <> at {formatChance((market.realYesBid + market.realYesAsk) / 2)}</>}

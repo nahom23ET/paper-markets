@@ -2,7 +2,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { Table, Td, Th } from '../components/Table.jsx'
-import { Empty, ErrorNote, Loading, Pager, Panel, Stat } from '../components/ui.jsx'
+import { Empty, ErrorNote, Loading, PageTitle, Pager, Panel, Stat } from '../components/ui.jsx'
 import { api, query } from '../lib/api.js'
 import { formatCredits, formatDateTime, formatPrice, formatQuantity, formatSigned, profitClass } from '../lib/format.js'
 
@@ -133,12 +133,23 @@ export default function PortfolioPage() {
   const s = summary.data
   return (
     <div className="space-y-6">
-      <h1 className="text-xl font-bold">Portfolio</h1>
+      <PageTitle title="Portfolio" />
       {summary.isError && <ErrorNote error={summary.error} onRetry={summary.refetch} />}
       {s && (
-        <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <Stat label="Account value" value={formatCredits(s.equity)} />
-          <Stat label="Cash" value={formatCredits(s.cash)} />
+        <dl className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          <div className="bg-brand text-ink col-span-2 rounded-2xl p-5 sm:p-6">
+            <dt className="font-semibold">Account value</dt>
+            <dd className="mt-1 text-5xl leading-none font-extrabold tracking-tighter tabular-nums sm:text-6xl">{formatCredits(s.equity)}</dd>
+            <dd className="mt-6">
+              <div aria-hidden="true" className="bg-ink/20 h-2.5 overflow-hidden rounded-full">
+                <div className="bg-ink h-full" style={{ width: (s.equity > 0 ? (s.cash / s.equity) * 100 : 0) + '%' }} />
+              </div>
+              <div className="mt-2 flex justify-between text-sm font-semibold tabular-nums">
+                <span>Cash {formatCredits(s.cash)}</span>
+                <span>In positions {formatCredits(s.equity - s.cash)}</span>
+              </div>
+            </dd>
+          </div>
           <Stat label="Open profit" value={formatSigned(s.unrealizedPnl)} tone={profitClass(s.unrealizedPnl)} />
           <Stat label="Realized profit" value={formatSigned(s.realizedPnl)} tone={profitClass(s.realizedPnl)} />
         </dl>

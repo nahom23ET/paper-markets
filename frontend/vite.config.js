@@ -12,6 +12,8 @@ export default defineConfig({
     // The browser only ever talks to one origin, so session cookies are first-party.
     proxy: { '/api': { target: backend, changeOrigin: false } },
   },
+  // The content security policy allows fonts and images from our own address only, not inline ones.
+  build: { assetsInlineLimit: 0 },
   test: {
     environment: 'jsdom',
     setupFiles: './src/test/setup.js',

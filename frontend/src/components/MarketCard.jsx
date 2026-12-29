@@ -1,42 +1,37 @@
 import { Link } from 'react-router'
-import { buyPrices, chance, formatChance, formatCompact, formatDate, formatPrice } from '../lib/format.js'
+import { buyPrices, chance, formatCompact, formatDate, formatPrice } from '../lib/format.js'
 import { SOURCES } from '../lib/markets.js'
+import Chance from './Chance.jsx'
+import MarketImage from './MarketImage.jsx'
+
+const side = 'flex min-h-11 items-center justify-between gap-2 rounded-xl px-3 text-sm font-semibold transition-colors '
 
 export default function MarketCard({ market, quote }) {
   const now = quote ? { ...market, ...quote } : market
   const prices = buyPrices(now)
   const url = '/markets/' + market.id
   return (
-    <article className="bg-panel border-line hover:border-brand/60 flex flex-col rounded-xl border p-4 transition">
+    <article className="bg-panel hover:bg-raised/70 group flex flex-col rounded-2xl p-4 transition-colors">
       <div className="flex items-start gap-3">
-        {market.imageUrl ? (
-          <img src={market.imageUrl} alt="" loading="lazy" className="size-10 rounded-lg object-cover" />
-        ) : (
-          <span aria-hidden="true" className="bg-raised text-muted grid size-10 shrink-0 place-items-center rounded-lg font-bold">
-            {market.title[0]}
-          </span>
-        )}
-        <h3 className="line-clamp-3 flex-1 text-sm leading-snug font-semibold">
-          <Link to={url} className="hover:underline">
+        <MarketImage market={market} />
+        <h3 className="line-clamp-3 min-w-0 flex-1 text-[15px] leading-snug font-semibold">
+          <Link to={url} className="decoration-brand underline-offset-4 group-hover:underline">
             {market.title}
           </Link>
         </h3>
-        <div className="text-right">
-          <div className="text-lg leading-none font-bold">{formatChance(chance(now))}</div>
-          <div className="text-muted text-xs">chance</div>
-        </div>
+        <Chance value={chance(now)} />
       </div>
-      <div className="mt-auto grid grid-cols-2 gap-2 pt-4 text-sm font-semibold">
-        <Link to={url + '?outcome=YES'} className="bg-yes/15 text-yes hover:bg-yes/25 flex justify-center gap-1 rounded-lg px-2 py-2">
-          <span className="truncate">{market.yesLabel}</span> <span>{formatPrice(prices.yes)}</span>
+      <div className="mt-auto grid grid-cols-2 gap-2 pt-5">
+        <Link to={url + '?outcome=YES'} className={side + 'bg-yes/12 text-yes hover:bg-yes hover:text-ink'}>
+          <span className="truncate">{market.yesLabel}</span> <span className="tabular-nums">{formatPrice(prices.yes)}</span>
         </Link>
-        <Link to={url + '?outcome=NO'} className="bg-no/15 text-no hover:bg-no/25 flex justify-center gap-1 rounded-lg px-2 py-2">
-          <span className="truncate">{market.noLabel}</span> <span>{formatPrice(prices.no)}</span>
+        <Link to={url + '?outcome=NO'} className={side + 'bg-no/12 text-no hover:bg-no hover:text-ink'}>
+          <span className="truncate">{market.noLabel}</span> <span className="tabular-nums">{formatPrice(prices.no)}</span>
         </Link>
       </div>
-      <div className="text-muted mt-3 flex justify-between text-xs">
-        <span>{formatCompact(market.volume24h)} traded today</span>
-        <span>
+      <div className="text-muted mt-3.5 flex justify-between gap-2 text-[13px]">
+        <span>{formatCompact(market.volume24h)} today</span>
+        <span className="truncate">
           {SOURCES[market.source]} · {formatDate(market.closesAt)}
         </span>
       </div>

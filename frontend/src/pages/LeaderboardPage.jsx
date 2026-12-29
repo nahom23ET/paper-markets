@@ -1,10 +1,12 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Table, Td, Th } from '../components/Table.jsx'
-import { Empty, ErrorNote, Loading, Pager, Panel } from '../components/ui.jsx'
+import { Empty, ErrorNote, Loading, PageTitle, Pager, Panel } from '../components/ui.jsx'
 import { api, query } from '../lib/api.js'
 import { useMe } from '../lib/auth.js'
 import { formatCredits, formatSigned, profitClass } from '../lib/format.js'
+
+const MEDAL = { 1: 'bg-brand text-ink', 2: 'bg-text text-ink', 3: 'bg-line text-text' }
 
 export default function LeaderboardPage() {
   const [page, setPage] = useState(0)
@@ -16,11 +18,10 @@ export default function LeaderboardPage() {
     refetchInterval: 30_000,
   })
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <div>
-        <h1 className="text-xl font-bold">Leaderboard</h1>
-        <p className="text-muted mt-1 text-sm">Cash plus open positions at the price they could be sold for now. Everyone started with 10,000 credits.</p>
-      </div>
+    <div className="mx-auto max-w-4xl space-y-8">
+      <PageTitle title="Leaderboard">
+        Cash plus open positions at the price they could be sold for now. Everyone started with 10,000 credits.
+      </PageTitle>
       <Panel>
         {result.isPending && <Loading />}
         {result.isError && <ErrorNote error={result.error} onRetry={result.refetch} />}
@@ -35,8 +36,8 @@ export default function LeaderboardPage() {
                 const mine = entry.username === me.data?.username
                 return (
                   <tr key={entry.username} className={mine ? 'bg-brand/15' : ''}>
-                    <Td>{entry.rank}</Td>
-                    <Td><span className="font-medium">{entry.username}</span>{mine && <>{' '}<span className="text-muted">(you)</span></>}</Td>
+                    <Td><span className={'inline-grid h-9 min-w-9 place-items-center rounded-full px-2 font-extrabold tabular-nums ' + (MEDAL[entry.rank] ?? 'text-muted')}>{entry.rank}</span></Td>
+                    <Td><span className="text-[15px] font-bold">{entry.username}</span>{mine && <>{' '}<span className="text-muted">(you)</span></>}</Td>
                     <Td right>{formatCredits(entry.accountValue)}</Td>
                     <Td right><span className={profitClass(entry.profit)}>{formatSigned(entry.profit)}</span></Td>
                   </tr>

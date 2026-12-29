@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { lazy, Suspense } from 'react'
 import { useParams, useSearchParams } from 'react-router'
+import { Live } from '../components/Chance.jsx'
+import MarketImage from '../components/MarketImage.jsx'
 import OrderBook from '../components/OrderBook.jsx'
 import TradeTicket from '../components/TradeTicket.jsx'
 import { Empty, ErrorNote, Loading, Panel } from '../components/ui.jsx'
@@ -45,17 +47,18 @@ export default function MarketPage() {
   if (marketQuery.isError) return <ErrorNote error={marketQuery.error} onRetry={marketQuery.refetch} />
 
   const held = Object.fromEntries((positions.data?.items ?? []).map((p) => [p.outcome, p.quantity]))
+  const now = chance({ ...market, ...quote })
   const book = bookQuery.isError ? undefined : bookQuery.data
 
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21.5rem]">
       {/* On a phone the ticket sits between the chart and the order book. */}
       <div className="max-lg:contents lg:space-y-6">
-        <header className="max-lg:order-1 flex items-start gap-4">
-          {market.imageUrl && <img src={market.imageUrl} alt="" className="size-14 rounded-xl object-cover" />}
-          <div className="min-w-0 flex-1">
-            <h1 className="text-xl leading-snug font-bold">{market.title}</h1>
-            <p className="text-muted mt-1 text-sm">
+        <header className="max-lg:order-1 flex flex-wrap items-center gap-x-5 gap-y-4 pb-1">
+          <MarketImage market={market} className="size-16 rounded-2xl sm:size-20" />
+          <div className="min-w-0 flex-1 basis-56">
+            <h1 className="text-2xl leading-[1.12] font-extrabold tracking-tight sm:text-4xl">{market.title}</h1>
+            <p className="text-muted mt-2 text-sm">
               {SOURCES[market.source]} · {formatCompact(market.volumeTotal)} traded · closes {formatDate(market.closesAt)}
             </p>
             {STATUS[market.status] && <p className="mt-1 text-sm font-semibold">{STATUS[market.status]}</p>}
@@ -66,9 +69,9 @@ export default function MarketPage() {
             )}
           </div>
           {open && (
-            <div className="text-right">
-              <div className="text-3xl font-bold">{formatChance(chance({ ...market, ...quote }))}</div>
-              <div className="text-muted text-xs">chance of {market.yesLabel}</div>
+            <div className="max-sm:flex max-sm:w-full max-sm:items-baseline max-sm:gap-2 sm:text-right">
+              <div className="text-brand text-6xl leading-none font-extrabold tracking-tighter tabular-nums"><Live value={now}>{formatChance(now)}</Live></div>
+              <div className="text-muted mt-1 text-sm">chance of {market.yesLabel}</div>
             </div>
           )}
         </header>

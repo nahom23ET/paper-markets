@@ -8,6 +8,8 @@ const TEXT = {
   signup: { title: 'Create an account', button: 'Sign up', other: '/login', prompt: 'Have an account?', link: 'Log in' },
 }
 
+const STEPS = 'M0 190H40V205H85V170H120V182H160V130H205V150H240V96H285V112H320V60H365V24H400'
+
 function Field({ label, error, hint, ...props }) {
   const id = 'field-' + props.name
   const note = error ?? hint
@@ -20,11 +22,11 @@ function Field({ label, error, hint, ...props }) {
         id={id}
         aria-invalid={Boolean(error)}
         aria-describedby={note ? id + '-note' : undefined}
-        className="bg-ink border-line w-full rounded-lg border px-3 py-2"
+        className="field w-full"
         {...props}
       />
       {note && (
-        <p id={id + '-note'} className={'mt-1 text-xs ' + (error ? 'text-no' : 'text-muted')}>
+        <p id={id + '-note'} className={'mt-1.5 text-[13px] ' + (error ? 'text-no' : 'text-muted')}>
           {note}
         </p>
       )}
@@ -45,8 +47,16 @@ export default function AuthPage({ mode }) {
   if (me.data) return <Navigate to={location.state?.from ?? '/'} replace />
 
   return (
-    <Panel className="mx-auto mt-10 max-w-sm">
-      <h1 className="mb-1 text-xl font-bold">{text.title}</h1>
+    <div className="bg-panel mx-auto mt-2 grid max-w-5xl overflow-hidden rounded-3xl sm:mt-8 md:grid-cols-2">
+      <div className="bg-brand text-ink relative flex min-h-44 flex-col justify-between overflow-hidden p-6 sm:p-10 md:min-h-136">
+        <p className="relative max-w-xs text-2xl leading-[1.1] font-extrabold tracking-tight sm:text-4xl">Put your forecasts to the test</p>
+        <svg viewBox="0 0 400 260" preserveAspectRatio="none" aria-hidden="true" className="absolute inset-x-0 bottom-0 h-3/5 w-full">
+          <path d={STEPS + 'V260H0Z'} className="fill-ink/12" />
+          <path d={STEPS} fill="none" className="stroke-ink" strokeWidth="4" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+        </svg>
+      </div>
+      <Panel className="self-center rounded-none! sm:p-10!">
+      <h1 className="mb-1 text-3xl font-extrabold tracking-tight">{text.title}</h1>
       {signup && <p className="text-muted mb-4 text-sm">You start with 10,000 simulated credits.</p>}
       <form
         className="mt-4 space-y-4"
@@ -77,6 +87,7 @@ export default function AuthPage({ mode }) {
           {text.link}
         </Link>
       </p>
-    </Panel>
+      </Panel>
+    </div>
   )
 }
