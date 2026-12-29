@@ -41,8 +41,8 @@ A box is ticked only after the behaviour was seen working, by a test or in the r
 - [x] Running it twice, or in parallel, pays once
 
 ## 6. Analytics
-- [ ] Win rate
-- [ ] Calibration of entry price against outcome
+- [x] Win rate
+- [x] Calibration of entry price against outcome
 
 ## 7. Leaderboard
 - [ ] Ranked by account value, paginated, exposes no private data

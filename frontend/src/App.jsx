@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router'
 import Layout from './components/Layout.jsx'
 import RequireLogin from './components/RequireLogin.jsx'
+import AnalyticsPage from './pages/AnalyticsPage.jsx'
 import AuthPage from './pages/AuthPage.jsx'
 import MarketPage from './pages/MarketPage.jsx'
 import MarketsPage from './pages/MarketsPage.jsx'
@@ -33,6 +34,7 @@ export default function App() {
             <Route path="signup" element={<AuthPage key="signup" mode="signup" />} />
             <Route element={<RequireLogin />}>
               <Route path="portfolio" element={<PortfolioPage />} />
+              <Route path="analytics" element={<AnalyticsPage />} />
             </Route>
             <Route path="*" element={<NotFoundPage />} />
           </Route>
