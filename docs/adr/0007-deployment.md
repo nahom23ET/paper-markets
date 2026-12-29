@@ -1,21 +1,22 @@
-# 7. Deployment behind one proxy
+# 7. A sleeping server on free hosting
 
-**Status.** Prepared and rehearsed locally. The host for the backend is not confirmed yet.
+**Status.** Live since 2026-12-30.
 
-**Decision.** Vercel serves the frontend and forwards `/api` to the backend. Supabase is used only as a PostgreSQL
-database.
+**Decision.** One Vercel project serves the frontend and runs the backend as a container. Supabase is used only as a
+PostgreSQL database. Both are on free plans.
 
-**Why.** For the browser everything is one site, so cookies stay first-party. Vercel adds a secret header, and the
-backend refuses calls without it. Only then does it trust the visitor's address, which the rate limits need.
-The tables live in a private schema, because Supabase publishes the `public` schema through its own API.
+**Why.** For the browser everything is one site, so cookies stay first-party and no proxy is needed. A push to `main`
+updates both parts together. The tables live in a private schema, because Supabase publishes `public` through its own API.
 
-**Hosts compared** on 2026-12-29, with the real container under each host's documented limits on a laptop:
+**The price.** Vercel freezes the server as soon as no request is running, and stops it after 5 quiet minutes.
+- Background jobs only start while a request is running, and share one timetable in the `job_runs` table.
+- Open pages keep the server awake through their live price stream, until nobody touches them for 10 minutes.
+- A private scheduled call wakes the server every 6 hours, so results are paid out even without visitors.
+- A Java AOT cache cuts the start from 25 to 11 seconds on one CPU core. The first answer took 14 seconds live.
+- After a quiet time the browser sends one request first, because each parallel one would start its own server.
+- PostgreSQL ends idle connections and stuck transactions itself, since a frozen server cannot.
 
-| | Fly.io, 512 MB | Render free |
-|---|---|---|
-| Start | 26 s | 275 s |
-| Idle | Stays on | Sleeps after 15 minutes |
-| Cost | $3.69 a month, within $5 of free usage, card needed | $0, no card |
+**Trust.** The visitor's address comes from `X-Real-IP`, which Vercel sets itself. The container has no other public address.
+A host where it does must set `PROXY_SECRET` instead of `TRUST_PROXY_ADDRESS`.
 
-The jobs that sync prices and pay out need a server that stays on. The Fly test had a full CPU core, while Fly shares
-its cores, so the real start may be slower.
+**Compared.** Fly.io stays on, but costs about $3.69 a month and needs a card. Render's free plan needed 275 seconds to start.

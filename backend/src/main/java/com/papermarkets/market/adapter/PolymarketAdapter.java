@@ -10,6 +10,7 @@ import com.papermarkets.market.MarketStatus;
 import com.papermarkets.market.OrderBook;
 import com.papermarkets.market.OrderBook.Level;
 import com.papermarkets.market.PricePoint;
+import com.papermarkets.market.Sport;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
@@ -22,6 +23,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -68,8 +70,7 @@ public class PolymarketAdapter implements MarketDataProvider {
   }
 
   @Override
-  public List<MarketSnapshot> discoverMarkets() {
-    List<MarketSnapshot> found = new ArrayList<>();
+  public void discoverMarkets(Consumer<List<MarketSnapshot>> pages) {
     String cursor = null;
     for (int page = 0; page < discoverPages; page++) {
       String after = cursor;
@@ -91,13 +92,12 @@ public class PolymarketAdapter implements MarketDataProvider {
                   })
                   .retrieve()
                   .body(GammaPage.class));
-      found.addAll(convert(result));
+      pages.accept(convert(result));
       cursor = result.nextCursor();
       if (cursor == null || cursor.isBlank()) {
         break;
       }
     }
-    return found;
   }
 
   @Override
@@ -241,6 +241,7 @@ public class PolymarketAdapter implements MarketDataProvider {
           m.tags() == null
               ? List.of()
               : m.tags().stream().map(Tag::slug).filter(Objects::nonNull).toList();
+      Category category = tags.isEmpty() ? null : Category.fromPolymarketTags(tags);
       GammaEvent event = m.events() == null || m.events().isEmpty() ? null : m.events().getFirst();
       return new MarketSnapshot(
           source(),
@@ -248,7 +249,8 @@ public class PolymarketAdapter implements MarketDataProvider {
           event == null ? null : event.title(),
           title(m.question(), event),
           m.description(),
-          tags.isEmpty() ? null : Category.fromPolymarketTags(tags),
+          category,
+          category == Category.SPORTS ? Sport.fromTags(tags) : null,
           outcomes.get(0),
           outcomes.get(1),
           m.image(),

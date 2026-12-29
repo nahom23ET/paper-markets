@@ -23,7 +23,7 @@ function AccountMenu() {
         <Link to="/login" className="hover:bg-raised grid min-h-10 place-items-center rounded-xl px-3.5 transition-colors">
           Log in
         </Link>
-        <Link to="/signup" className="bg-brand text-ink hover:bg-text grid min-h-10 place-items-center rounded-xl px-4 font-bold transition-colors">
+        <Link to="/signup" className="bg-brand text-ink hover:bg-text grid min-h-10 place-items-center rounded-xl px-4 font-semibold transition-colors">
           Sign up
         </Link>
       </div>
@@ -33,7 +33,7 @@ function AccountMenu() {
     <div className="flex items-center gap-2 text-sm sm:gap-4">
       <div className="text-right leading-tight">
         <div className={'text-xs ' + (me.data.demo ? 'text-brand font-semibold' : 'text-muted')}>{me.data.demo ? 'Demo account' : me.data.username}</div>
-        <div className="font-bold tabular-nums" data-testid="balance">
+        <div className="font-semibold tabular-nums" data-testid="balance">
           {formatCredits(me.data.balance)} credits
         </div>
       </div>
@@ -58,9 +58,9 @@ export default function Layout() {
   useScrollToTop()
   return (
     <div className="flex min-h-screen flex-col max-lg:pb-16">
-      <header className="bg-ink sticky top-0 z-20">
+      <header className="bg-ink border-line sticky top-0 z-20 border-b">
         <div className="mx-auto flex min-h-16 max-w-7xl items-center gap-x-8 px-4">
-          <NavLink to="/" className="flex items-center gap-2.5 text-lg font-extrabold tracking-tight whitespace-nowrap">
+          <NavLink to="/" className="flex items-center gap-2.5 text-lg font-semibold tracking-tight whitespace-nowrap">
             <img src="/favicon.svg" alt="" className="size-8" />
             <span className="max-[430px]:sr-only">Paper Markets</span>
           </NavLink>

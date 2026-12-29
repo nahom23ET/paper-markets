@@ -4,6 +4,7 @@ import com.papermarkets.market.Category;
 import com.papermarkets.market.Market;
 import com.papermarkets.market.MarketSource;
 import com.papermarkets.market.MarketStatus;
+import com.papermarkets.market.Sport;
 import java.math.BigDecimal;
 import java.time.Instant;
 
@@ -13,6 +14,7 @@ public record MarketSummary(
     String title,
     String eventTitle,
     Category category,
+    Sport sport,
     String yesLabel,
     String noLabel,
     String imageUrl,
@@ -30,6 +32,7 @@ public record MarketSummary(
         m.getTitle(),
         m.getEventTitle(),
         m.getCategory(),
+        m.getSport(),
         m.getYesLabel(),
         m.getNoLabel(),
         m.getImageUrl(),

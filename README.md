@@ -3,9 +3,11 @@
 Trade real prediction markets with simulated credits. Prices, order books and results come live from Polymarket
 and Kalshi. There is no real money and no crypto, and no order ever leaves the app.
 
+**Live: https://paper-markets-nahom.vercel.app** (the first page after a quiet time takes about 15 seconds, because the free server sleeps)
+
 [![CI](https://github.com/nahom23ET/paper-markets/actions/workflows/ci.yml/badge.svg)](https://github.com/nahom23ET/paper-markets/actions/workflows/ci.yml)
 
-![The home page with the most traded open question](docs/images/home.png)
+![The home page with the hottest questions right now](docs/images/home.png)
 
 ![A market with its price chart, order book and trade ticket](docs/images/market.png)
 
@@ -27,9 +29,10 @@ flowchart LR
   browser["Browser<br/>React, TanStack Query"]
   subgraph vercel["Vercel"]
     static["Static frontend"]
-    proxy["/api proxy<br/>adds a shared secret"]
+    route["/api route"]
+    wake["Wake-up every 6 hours"]
   end
-  subgraph app["Spring Boot, one modular monolith"]
+  subgraph app["Spring Boot, one modular monolith in a container on Vercel"]
     web["Web layer<br/>sessions, CSRF, rate limits, SSE"]
     trading["trading<br/>portfolio<br/>analytics<br/>leaderboard"]
     practice["practice<br/>matching engine"]
@@ -38,12 +41,13 @@ flowchart LR
     market["market<br/>sync, quotes, cache"]
     adapters["Exchange adapters<br/>timeout, retry, circuit breaker"]
   end
-  db[("PostgreSQL")]
+  db[("PostgreSQL<br/>on Supabase")]
   poly["Polymarket API"]
   kalshi["Kalshi API"]
 
   browser --> static
-  browser --> proxy --> web
+  browser --> route --> web
+  wake -- "private" --> web
   web --> trading & practice & market
   trading --> ledger
   practice --> ledger
@@ -83,9 +87,9 @@ For development you need JDK 25 and Node 26. The commands are in [CLAUDE.md](CLA
 ## Tests
 | What | How many | Runs on |
 |---|---|---|
-| Backend unit tests | 52 | Every push |
-| Backend integration tests on a real PostgreSQL | 78 | Every push |
-| Frontend tests | 36 | Every push |
+| Backend unit tests | 57 | Every push |
+| Backend integration tests on a real PostgreSQL | 87 | Every push |
+| Frontend tests | 42 | Every push |
 | Browser tests against live exchange data | 6 | By hand, because they depend on the exchanges |
 
 One integration test sends 320 random orders from 8 users at once, and then checks that no credit appeared or
@@ -99,14 +103,15 @@ disappeared. Under load on a laptop the app answered 256 requests per second wit
 - [4. How paper trades are filled](docs/adr/0004-fills-from-real-quotes.md)
 - [5. Practice exchange with separate credits](docs/adr/0005-practice-exchange.md)
 - [6. Server-sent events for live prices](docs/adr/0006-server-sent-events.md)
-- [7. Deployment behind one proxy](docs/adr/0007-deployment.md)
+- [7. A sleeping server on free hosting](docs/adr/0007-deployment.md)
 - [8. Practice bots and demo accounts](docs/adr/0008-bots-and-demo-accounts.md)
 
 See also the [security review](docs/security-review.md).
 
 ## Known limits
 - Paper trades do not move the real market, so large traders have it easier here than in reality.
-- The server is meant to run as a single instance. Rate limits, caches and live streams live in its memory.
+- Rate limits, caches and live streams live in the memory of each server, so limits count per server.
+- The server sleeps when nobody visits. Prices and payouts then update every 6 hours, and within seconds of the next visit.
 - There is no email address on accounts, so a forgotten password cannot be reset.
 - Demo accounts cannot be opened again after logging out.
 

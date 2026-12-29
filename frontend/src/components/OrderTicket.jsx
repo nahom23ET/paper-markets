@@ -7,8 +7,8 @@ import { useMe } from '../lib/auth.js'
 import { formatCredits, formatPrice, formatQuantity } from '../lib/format.js'
 import { Button, Panel } from './ui.jsx'
 
-const toggle = 'flex-1 min-w-0 min-h-11 truncate rounded-xl px-3 py-2 text-sm font-bold transition-colors '
-const field = 'field w-full text-lg! font-bold tabular-nums'
+const toggle = 'flex-1 min-w-0 min-h-11 truncate rounded-xl px-3 py-2 text-sm font-semibold transition-colors '
+const field = 'field w-full text-lg! font-semibold tabular-nums'
 
 function describe(order, label) {
   const filled = `${formatQuantity(order.filled)} of ${formatQuantity(order.quantity)} ${label} filled.`
@@ -57,7 +57,7 @@ export default function OrderTicket({ market, book, outcome, onOutcome, free, on
   return (
     <Panel title="Limit order">
       <form onSubmit={submit} className="space-y-4">
-        <div role="group" aria-label="Side" className="bg-ink flex gap-1 rounded-2xl p-1">
+        <div role="group" aria-label="Side" className="bg-ink flex gap-1 rounded-xl p-1">
           {['BUY', 'SELL'].map((value) => (
             <button key={value} type="button" aria-pressed={side === value} onClick={change(() => setSide(value))}
               className={toggle + (side === value ? 'bg-raised' : 'text-muted')}>
@@ -102,7 +102,7 @@ export default function OrderTicket({ market, book, outcome, onOutcome, free, on
           </Button>
         ) : (
           <Link to="/login" state={{ from: location.pathname + location.search }}
-            className="bg-brand text-ink hover:bg-text grid min-h-12 place-items-center rounded-xl px-4 text-center font-bold transition-colors">
+            className="bg-brand text-ink hover:bg-text grid min-h-12 place-items-center rounded-xl px-4 text-center font-semibold transition-colors">
             Log in to trade
           </Link>
         )}

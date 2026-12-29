@@ -20,12 +20,12 @@ public class MarketWriter {
 
   private static final String UPSERT =
       """
-      INSERT INTO markets (source, external_id, event_title, title, description, category,
+      INSERT INTO markets (source, external_id, event_title, title, description, category, sport,
           yes_label, no_label, image_url, source_url, yes_token, series_ticker, status,
           yes_bid, yes_ask, last_price, volume_24h, volume_total, opened_at, closes_at,
           yes_payout, resolved_at, synced_at)
       VALUES (:source, :externalId, :eventTitle, :title, :description,
-          COALESCE(:category, 'OTHER'), :yesLabel, :noLabel, :imageUrl, :sourceUrl, :yesToken,
+          COALESCE(:category, 'OTHER'), :sport, :yesLabel, :noLabel, :imageUrl, :sourceUrl, :yesToken,
           :seriesTicker, :status, :yesBid, :yesAsk, :lastPrice, COALESCE(:volume24h, 0),
           COALESCE(:volumeTotal, 0), :openedAt, :closesAt, :yesPayout, :resolvedAt, now())
       ON CONFLICT (source, external_id) DO UPDATE SET
@@ -33,6 +33,7 @@ public class MarketWriter {
           title = EXCLUDED.title,
           description = EXCLUDED.description,
           category = COALESCE(:category, markets.category),
+          sport = COALESCE(EXCLUDED.sport, markets.sport),
           yes_label = EXCLUDED.yes_label,
           no_label = EXCLUDED.no_label,
           image_url = EXCLUDED.image_url,
@@ -112,6 +113,7 @@ public class MarketWriter {
         .addValue("title", cut(m.title(), 700))
         .addValue("description", m.description(), Types.VARCHAR)
         .addValue("category", m.category() == null ? null : m.category().name(), Types.VARCHAR)
+        .addValue("sport", m.sport() == null ? null : m.sport().name(), Types.VARCHAR)
         .addValue("yesLabel", cut(m.yesLabel(), 200))
         .addValue("noLabel", cut(m.noLabel(), 200))
         .addValue("imageUrl", https(m.imageUrl()), Types.VARCHAR)

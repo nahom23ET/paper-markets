@@ -59,6 +59,11 @@ class MarketSyncJob implements Jobs.Task {
     jobs.run("sync-kalshi", SYNC_GAP, () -> sync.sync(MarketSource.KALSHI));
   }
 
+  @Scheduled(initialDelay = 60, fixedDelay = 21_600, timeUnit = TimeUnit.SECONDS)
+  void cleanUp() {
+    jobs.run("clean-up", Duration.ofHours(6), sync::deleteForgotten);
+  }
+
   @Scheduled(fixedDelay = 3, timeUnit = TimeUnit.SECONDS)
   void prices() {
     jobs.whileAwake(stream::publishChanges);
@@ -83,5 +88,6 @@ class MarketSyncJob implements Jobs.Task {
     polymarket();
     kalshi();
     heldMarkets();
+    cleanUp();
   }
 }

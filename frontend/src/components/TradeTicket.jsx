@@ -7,7 +7,7 @@ import { bestLevel } from '../lib/book.js'
 import { formatCredits, formatPrice, formatQuantity, formatSigned } from '../lib/format.js'
 import { Button, Panel } from './ui.jsx'
 
-const toggle = 'flex-1 min-h-11 rounded-xl px-3 py-2 text-sm font-bold transition-colors '
+const toggle = 'flex-1 min-h-11 rounded-xl px-3 py-2 text-sm font-semibold transition-colors '
 
 function Row({ label, children }) {
   return (
@@ -20,7 +20,7 @@ function Row({ label, children }) {
 
 function Receipt({ trade, label }) {
   return (
-    <div role="status" className="bg-yes/12 rounded-xl p-3.5 text-sm leading-relaxed">
+    <div role="status" className="border-yes/40 bg-yes/10 rounded-lg border p-3.5 text-sm leading-relaxed">
       {trade.side === 'BUY' ? 'Bought' : 'Sold'} {formatQuantity(trade.quantity)} {label} at {formatPrice(trade.price)} for{' '}
       {formatCredits(trade.amount)} credits.
       {trade.realizedPnl != null && ` Profit: ${formatSigned(trade.realizedPnl)}.`}
@@ -70,7 +70,7 @@ export default function TradeTicket({ market, book, outcome, onOutcome, held }) 
   return (
     <Panel title="Trade">
       <form onSubmit={submit} className="space-y-4">
-        <div role="group" aria-label="Side" className="bg-ink flex gap-1 rounded-2xl p-1">
+        <div role="group" aria-label="Side" className="bg-ink flex gap-1 rounded-xl p-1">
           {['BUY', 'SELL'].map((value) => (
             <button key={value} type="button" aria-pressed={side === value} onClick={change(() => setSide(value))}
               className={toggle + (side === value ? 'bg-raised' : 'text-muted')}>
@@ -85,7 +85,7 @@ export default function TradeTicket({ market, book, outcome, onOutcome, held }) 
               <button key={value} type="button" aria-pressed={outcome === value} onClick={change(() => onOutcome(value))}
                 className={toggle + 'min-w-0 ' + color}>
                 <span className="block truncate">{labels[value]}</span>
-                <span className="block text-xl leading-tight font-extrabold tabular-nums">{formatPrice(bestLevel(book, value, side)?.price)}</span>
+                <span className="block text-xl leading-tight font-semibold tabular-nums">{formatPrice(bestLevel(book, value, side)?.price)}</span>
               </button>
             )
           })}
@@ -102,7 +102,7 @@ export default function TradeTicket({ market, book, outcome, onOutcome, held }) 
           <input id="shares" inputMode="decimal" value={quantity} maxLength={10} autoComplete="off"
             aria-invalid={quantity !== '' && !valid}
             onChange={(e) => { trade.reset(); setQuantity(e.target.value) }}
-            className="field w-full text-lg! font-bold tabular-nums" />
+            className="field w-full text-lg! font-semibold tabular-nums" />
           <div className="mt-2 flex gap-1.5">
             {[10, 50, 100].map((step) => (
               <button key={step} type="button" onClick={change(() => setQuantity(String(Math.round(((valid ? shares : 0) + step) * 100) / 100)))}
@@ -120,7 +120,7 @@ export default function TradeTicket({ market, book, outcome, onOutcome, held }) 
           {side === 'BUY' && (
             <div className="border-line mt-3 flex items-end justify-between gap-3 border-t pt-3">
               <dt className="text-muted min-w-0">Paid out if {labels[outcome]}</dt>
-              <dd className="text-yes text-2xl leading-none font-extrabold tabular-nums">{valid ? formatCredits(shares) : '-'}</dd>
+              <dd className="text-yes text-2xl leading-none font-semibold tabular-nums">{valid ? formatCredits(shares) : '-'}</dd>
             </div>
           )}
         </dl>
@@ -133,7 +133,7 @@ export default function TradeTicket({ market, book, outcome, onOutcome, held }) 
           </Button>
         ) : (
           <Link to="/login" state={{ from: location.pathname + location.search }}
-            className="bg-brand text-ink hover:bg-text grid min-h-12 place-items-center rounded-xl px-4 text-center font-bold transition-colors">
+            className="bg-brand text-ink hover:bg-text grid min-h-12 place-items-center rounded-xl px-4 text-center font-semibold transition-colors">
             Log in to trade
           </Link>
         )}

@@ -8,9 +8,11 @@ import com.papermarkets.market.MarketRef;
 import com.papermarkets.market.MarketSnapshot;
 import com.papermarkets.market.MarketStatus;
 import com.papermarkets.market.OrderBook;
+import com.papermarkets.market.Sport;
 import java.io.IOException;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -39,6 +41,12 @@ class PolymarketAdapterTest {
     server.close();
   }
 
+  private List<MarketSnapshot> discover() {
+    List<MarketSnapshot> found = new ArrayList<>();
+    adapter.discoverMarkets(found::addAll);
+    return found;
+  }
+
   private static String market(String extra) {
     return """
     {"markets":[{"id":"42","question":"O/U 49.5","outcomes":"[\\"Over\\", \\"Under\\"]",
@@ -53,12 +61,13 @@ class PolymarketAdapterTest {
   @Test
   void readsAnOpenMarket() {
     server.reply(200, market("\"closed\":false,\"acceptingOrders\":true"));
-    MarketSnapshot m = adapter.discoverMarkets().getFirst();
+    MarketSnapshot m = discover().getFirst();
     assertThat(m.title()).isEqualTo("Oklahoma State vs. Clemson: O/U 49.5");
     assertThat(m.yesLabel()).isEqualTo("Over");
     assertThat(m.noLabel()).isEqualTo("Under");
     assertThat(m.yesToken()).isEqualTo("111");
     assertThat(m.category()).isEqualTo(Category.SPORTS);
+    assertThat(m.sport()).isEqualTo(Sport.FOOTBALL);
     assertThat(m.status()).isEqualTo(MarketStatus.OPEN);
     assertThat(m.yesBid()).isEqualByComparingTo("0.52");
     assertThat(m.yesPayout()).isNull();
@@ -70,7 +79,7 @@ class PolymarketAdapterTest {
         200,
         market("\"closed\":false,\"acceptingOrders\":true")
             .replaceFirst("}]}$", "}],\"next_cursor\":\"abc=\"}"));
-    assertThat(adapter.discoverMarkets()).hasSize(2);
+    assertThat(discover()).hasSize(2);
     assertThat(server.requests.get(1)).contains("after_cursor=abc=");
   }
 
@@ -110,7 +119,7 @@ class PolymarketAdapterTest {
     server.reply(
         200,
         "{\"markets\":[{\"id\":\"1\",\"question\":\"?\",\"outcomes\":\"broken\",\"clobTokenIds\":\"[]\"}]}");
-    assertThat(adapter.discoverMarkets()).isEmpty();
+    assertThat(discover()).isEmpty();
   }
 
   @Test

@@ -10,7 +10,7 @@ beforeEach(() => {
   window.history.replaceState(null, '', '/')
 })
 
-const markets = (answer = () => page([market()])) => serve({ 'GET /auth/me': guest, 'GET /markets': answer })
+const markets = (answer = () => page([market()])) => serve({ 'GET /auth/me': guest, 'GET /markets': answer, 'GET /markets/hot': () => [], 'GET /markets/sports': () => [] })
 const lastSearch = (calls) => Object.fromEntries(calls.filter((c) => c.name === 'GET /markets').at(-1).url.searchParams)
 
 test('the logo clears a search, also in the search box', async () => {
@@ -73,7 +73,7 @@ test('the next page starts at the top', async () => {
 test('explains why a demo could not start', async () => {
   serve({
     'GET /auth/me': guest, 'GET /markets': () => page(Array.from({ length: 6 }, (_, i) => market({ id: i + 1 }))),
-    'GET /markets/1/history': () => [],
+    'GET /markets/hot': () => [],
     'POST /auth/demo': () => [503, { code: 'DEMO_NOT_READY', detail: 'The demo is still being prepared.' }],
   })
   render(<App />)
@@ -101,4 +101,33 @@ test('a visitor starts a demo without a form and lands on its portfolio', async 
   expect(await screen.findByText('This is your own demo account.', {}, { timeout: 8000 })).toBeInTheDocument()
   expect(screen.getByText('Demo account')).toBeInTheDocument()
   expect(window.location.pathname).toBe('/portfolio')
+})
+
+test('sports can be narrowed down to one sport, and other categories forget it', async () => {
+  const calls = serve({
+    'GET /auth/me': guest, 'GET /markets': () => page([market()]), 'GET /markets/hot': () => [],
+    'GET /markets/sports': () => [{ sport: 'OTHER', openMarkets: 9 }, { sport: 'BASKETBALL', openMarkets: 7 }],
+  })
+  render(<App />)
+  expect(screen.queryByRole('group', { name: 'Sport' })).not.toBeInTheDocument()
+  await userEvent.click(await screen.findByRole('button', { name: 'Sports' }))
+  const sports = await screen.findByRole('group', { name: 'Sport' })
+  expect([...sports.children].map((b) => b.textContent)).toEqual(['All sports', 'Basketball7', 'Other sports9'])
+  await userEvent.click(screen.getByRole('button', { name: /Basketball/ }))
+  await waitFor(() => expect(lastSearch(calls)).toMatchObject({ category: 'SPORTS', sport: 'BASKETBALL' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Politics' }))
+  await waitFor(() => expect(lastSearch(calls).category).toBe('POLITICS'))
+  expect(lastSearch(calls).sport).toBeUndefined()
+})
+
+test('the home page shows several hot questions, and does not repeat them below', async () => {
+  const hot = [1, 2, 3].map((id) => market({ id, title: 'Hot ' + id, imageUrl: `https://example.com/${id}.png` }))
+  serve({
+    'GET /auth/me': guest, 'GET /markets/hot': () => hot,
+    'GET /markets': () => page([hot[0], market({ id: 9, title: 'Calm' })]),
+  })
+  render(<App />)
+  expect(await screen.findByRole('region', { name: 'Hottest right now' })).toBeInTheDocument()
+  expect(screen.getAllByText(/^Hot \d$/)).toHaveLength(3)
+  expect(screen.getByText('Calm')).toBeInTheDocument()
 })

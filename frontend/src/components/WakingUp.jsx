@@ -17,7 +17,7 @@ export default function WakingUp() {
   }, [waiting])
   if (!slow) return null
   return (
-    <p role="status" className="border-brand mb-6 rounded-2xl border px-4 py-3 text-sm">
+    <p role="status" className="border-brand mb-6 rounded-xl border px-4 py-3 text-sm">
       <strong>The server is waking up.</strong> It sleeps when nobody visits, so the first page can take up to a minute.
     </p>
   )

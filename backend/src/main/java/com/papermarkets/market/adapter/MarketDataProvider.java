@@ -10,6 +10,7 @@ import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 /**
  * Read-only view of one exchange. There is deliberately no method that could place an order.
@@ -20,8 +21,11 @@ public interface MarketDataProvider {
 
   MarketSource source();
 
-  /** Discovers active markets. Calling it repeatedly covers more of the exchange. */
-  List<MarketSnapshot> discoverMarkets();
+  /**
+   * Hands over active markets page by page, so what was read is kept when a later page fails.
+   * Calling it repeatedly covers more of the exchange.
+   */
+  void discoverMarkets(Consumer<List<MarketSnapshot>> pages);
 
   /** Current state of known markets, open or not. Unknown ids are left out. */
   List<MarketSnapshot> fetchMarkets(Collection<String> externalIds);

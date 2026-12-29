@@ -1,16 +1,20 @@
 package com.papermarkets.market.adapter;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.papermarkets.market.Category;
 import com.papermarkets.market.HistoryRange;
 import com.papermarkets.market.MarketRef;
 import com.papermarkets.market.MarketSnapshot;
+import com.papermarkets.market.MarketSource;
 import com.papermarkets.market.MarketStatus;
 import com.papermarkets.market.OrderBook;
+import com.papermarkets.market.Sport;
 import java.io.IOException;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -24,16 +28,36 @@ class KalshiAdapterTest {
 
   private StubServer server;
   private KalshiAdapter adapter;
+  private String saved = "";
+  private final SweepPositions positions =
+      new SweepPositions() {
+        @Override
+        public String load(MarketSource source) {
+          return saved;
+        }
+
+        @Override
+        public void save(MarketSource source, String cursor) {
+          saved = cursor;
+        }
+      };
 
   @BeforeEach
   void start() throws IOException {
     server = new StubServer();
-    adapter = new KalshiAdapter(RestClient.builder(), server.properties(), Clock.systemUTC());
+    adapter =
+        new KalshiAdapter(RestClient.builder(), server.properties(), positions, Clock.systemUTC());
   }
 
   @AfterEach
   void stop() {
     server.close();
+  }
+
+  private List<MarketSnapshot> discover() {
+    List<MarketSnapshot> found = new ArrayList<>();
+    adapter.discoverMarkets(found::addAll);
+    return found;
   }
 
   private static String market(String ticker, String volume, String status, String extra) {
@@ -61,16 +85,55 @@ class KalshiAdapterTest {
             200, events("page2", market("A", "500", "active", ""), market("B", "3", "active", "")))
         .reply(200, events("page3", market("C", "100", "active", "")))
         .reply(200, events("", market("D", "100", "active", "")));
-    List<MarketSnapshot> first = adapter.discoverMarkets();
+    List<MarketSnapshot> first = discover();
     assertThat(first).extracting(MarketSnapshot::externalId).containsExactly("A", "C");
     assertThat(first.getFirst().title()).isEqualTo("Who will win?: Alice");
     assertThat(first.getFirst().category()).isEqualTo(Category.POLITICS);
     assertThat(first.getFirst().seriesTicker()).isEqualTo("KXRACE");
 
-    assertThat(adapter.discoverMarkets())
-        .extracting(MarketSnapshot::externalId)
-        .containsExactly("D");
+    assertThat(discover()).extracting(MarketSnapshot::externalId).containsExactly("D");
     assertThat(server.requests.get(2)).contains("cursor=page3");
+  }
+
+  @Test
+  void keepsWhatItReadWhenALaterPageFails() {
+    server.reply(200, events("page2", market("A", "500", "active", ""))).reply(503, "{}");
+    List<MarketSnapshot> found = new ArrayList<>();
+    assertThatThrownBy(() -> adapter.discoverMarkets(found::addAll))
+        .isInstanceOf(ProviderUnavailableException.class);
+    assertThat(found).hasSize(1);
+    assertThat(saved).isEqualTo("page2");
+  }
+
+  @Test
+  void keepsItsPlaceWhenKalshiIsBusy() {
+    saved = "page7";
+    server.reply(429, "{}");
+    assertThatThrownBy(this::discover).isInstanceOf(ProviderUnavailableException.class);
+    assertThat(saved).isEqualTo("page7");
+  }
+
+  @Test
+  void startsOverWhenTheSavedPositionNoLongerWorks() {
+    saved = "expired";
+    server.reply(400, "{}");
+    assertThatThrownBy(this::discover).isInstanceOf(ProviderUnavailableException.class);
+    assertThat(saved).isEmpty();
+  }
+
+  @Test
+  void asksForTheSportOfASeriesOnce() {
+    String game = events("", market("A", "500", "active", ""), market("B", "500", "active", ""));
+    game = game.replace("Elections", "Sports");
+    server
+        .reply(200, game)
+        .reply(200, "{\"series\":[{\"ticker\":\"KXRACE\",\"tags\":[\"Basketball\"]}]}")
+        .reply(200, game);
+    assertThat(discover())
+        .extracting(MarketSnapshot::sport)
+        .containsExactly(Sport.BASKETBALL, Sport.BASKETBALL);
+    assertThat(discover()).hasSize(2);
+    assertThat(server.requests).hasSize(3);
   }
 
   @ParameterizedTest

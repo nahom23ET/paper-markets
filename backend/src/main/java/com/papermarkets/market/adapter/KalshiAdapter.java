@@ -10,6 +10,7 @@ import com.papermarkets.market.MarketStatus;
 import com.papermarkets.market.OrderBook;
 import com.papermarkets.market.OrderBook.Level;
 import com.papermarkets.market.PricePoint;
+import com.papermarkets.market.Sport;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Duration;
@@ -20,7 +21,10 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.stream.Stream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Profile;
@@ -36,17 +40,24 @@ public class KalshiAdapter implements MarketDataProvider {
   private static final int EVENT_PAGE = 200;
   private static final int BATCH = 100;
   private static final int MAX_CHART_POINTS = 300;
+  private static final Duration SPORTS_GAP = Duration.ofMinutes(30);
 
   private final ResilientHttp http;
   private final ProviderProperties.Kalshi config;
   private final Clock clock;
 
-  /**
-   * Where the next discovery run continues. Kalshi cannot sort by volume, so runs sweep the list.
-   */
-  private String sweepCursor = "";
+  /** Only a series names its sport. The list is long and hardly changes, so it is read rarely. */
+  private final Map<String, Sport> sportBySeries = new ConcurrentHashMap<>();
 
-  public KalshiAdapter(RestClient.Builder builder, ProviderProperties config, Clock clock) {
+  private volatile Instant sportsReadAt = Instant.MIN;
+  private final SweepPositions positions;
+
+  public KalshiAdapter(
+      RestClient.Builder builder,
+      ProviderProperties config,
+      SweepPositions positions,
+      Clock clock) {
+    this.positions = positions;
     this.http = new ResilientHttp(source(), config.kalshi().url(), builder.clone(), config);
     this.config = config.kalshi();
     this.clock = clock;
@@ -57,39 +68,46 @@ public class KalshiAdapter implements MarketDataProvider {
     return MarketSource.KALSHI;
   }
 
+  /** Kalshi cannot sort by volume, so each run continues where the last one stopped. */
   @Override
-  public synchronized List<MarketSnapshot> discoverMarkets() {
-    List<MarketSnapshot> found = new ArrayList<>();
+  public synchronized void discoverMarkets(Consumer<List<MarketSnapshot>> pages) {
+    String cursor = positions.load(source());
     for (int page = 0; page < config.discoverPages(); page++) {
-      String cursor = sweepCursor;
-      EventPage result =
-          paced(client ->
-              client
-                  .get()
-                  .uri(
-                      "/events?limit={limit}&status=open&with_nested_markets=true&cursor={cursor}",
-                      EVENT_PAGE,
-                      cursor)
-                  .retrieve()
-                  .body(EventPage.class));
-      for (Event event : result.events()) {
-        for (KalshiMarket market :
-            Objects.requireNonNullElse(event.markets(), List.<KalshiMarket>of())) {
-          if (market.volume24h() != null
-              && market.volume24h().compareTo(config.minDailyVolume()) >= 0) {
-            MarketSnapshot snapshot = toSnapshot(market, event);
-            if (snapshot != null) {
-              found.add(snapshot);
-            }
-          }
+      EventPage result;
+      try {
+        result = eventPage(cursor);
+      } catch (ProviderUnavailableException e) {
+        if (!ResilientHttp.isTransient(e.getCause())) {
+          positions.save(source(), ""); // Too old to continue from. A busy exchange keeps it.
         }
+        throw e;
       }
-      sweepCursor = Objects.requireNonNullElse(result.cursor(), "");
-      if (sweepCursor.isEmpty()) {
+      pages.accept(result.events().stream().flatMap(this::busyMarkets).toList());
+      cursor = Objects.requireNonNullElse(result.cursor(), "");
+      positions.save(source(), cursor);
+      if (cursor.isEmpty()) {
         break; // Reached the end. The next run starts over.
       }
     }
-    return found;
+  }
+
+  private EventPage eventPage(String cursor) {
+    return paced(client ->
+        client
+            .get()
+            .uri(
+                "/events?limit={limit}&status=open&with_nested_markets=true&cursor={cursor}",
+                EVENT_PAGE,
+                cursor)
+            .retrieve()
+            .body(EventPage.class));
+  }
+
+  private Stream<MarketSnapshot> busyMarkets(Event event) {
+    return Objects.requireNonNullElse(event.markets(), List.<KalshiMarket>of()).stream()
+        .filter(m -> m.volume24h() != null && m.volume24h().compareTo(config.minDailyVolume()) >= 0)
+        .map(m -> toSnapshot(m, event))
+        .filter(Objects::nonNull);
   }
 
   @Override
@@ -199,6 +217,34 @@ public class KalshiAdapter implements MarketDataProvider {
     return http.call(request);
   }
 
+  /** Null when it is unknown for now. A missing sport must never stop the sync. */
+  private Sport sportOf(Event event) {
+    if (event == null || Category.fromKalshi(event.category()) != Category.SPORTS) {
+      return null;
+    }
+    Instant now = clock.instant();
+    if (!sportBySeries.containsKey(event.seriesTicker())
+        && sportsReadAt.isBefore(now.minus(SPORTS_GAP))) {
+      sportsReadAt = now;
+      readSports();
+    }
+    return sportBySeries.get(event.seriesTicker());
+  }
+
+  private void readSports() {
+    try {
+      SeriesPage result =
+          paced(client ->
+              client.get().uri("/series?category=Sports").retrieve().body(SeriesPage.class));
+      for (Series series : result.series()) {
+        sportBySeries.put(
+            series.ticker(), Sport.fromTags(Objects.requireNonNullElse(series.tags(), List.of())));
+      }
+    } catch (ProviderUnavailableException e) {
+      log.warn("The sports of Kalshi's series are not available right now");
+    }
+  }
+
   /** Returns null for anything that is not a plain 1-credit binary market. */
   private MarketSnapshot toSnapshot(KalshiMarket m, Event event) {
     boolean plain =
@@ -217,6 +263,7 @@ public class KalshiAdapter implements MarketDataProvider {
         title,
         m.rules(),
         event == null ? null : Category.fromKalshi(event.category()),
+        sportOf(event),
         "Yes",
         "No",
         null,
@@ -285,6 +332,10 @@ public class KalshiAdapter implements MarketDataProvider {
       String category,
       @JsonProperty("series_ticker") String seriesTicker,
       List<KalshiMarket> markets) {}
+
+  record SeriesPage(List<Series> series) {}
+
+  record Series(String ticker, List<String> tags) {}
 
   record MarketPage(List<KalshiMarket> markets) {}
 

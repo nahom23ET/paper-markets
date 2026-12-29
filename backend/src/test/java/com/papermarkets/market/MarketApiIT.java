@@ -2,16 +2,19 @@ package com.papermarkets.market;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.hasItems;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.jayway.jsonpath.JsonPath;
 import com.papermarkets.FakeExchange;
 import com.papermarkets.IntegrationTest;
 import com.papermarkets.MutableClock;
 import java.time.Duration;
+import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -72,6 +75,83 @@ class MarketApiIT {
         .andExpect(jsonPath("$.items", hasSize(2)));
     mvc.perform(get("/api/v1/markets").param("q", "zebra").param("sort", "CLOSING"))
         .andExpect(jsonPath("$.items", hasSize(3)));
+  }
+
+  @Test
+  void listsSportsAndFiltersByThem() throws Exception {
+    polymarket.list("Yak final", "Yak final", Category.SPORTS, Sport.RUGBY, null, "0.40");
+    polymarket.list("Yak chess", "Yak chess", Category.SPORTS, Sport.CHESS, null, "0.40");
+    sync.sync(MarketSource.POLYMARKET);
+
+    mvc.perform(get("/api/v1/markets/sports"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$[*].sport", hasItems("RUGBY", "CHESS")))
+        .andExpect(jsonPath("$[?(@.sport == 'RUGBY')].openMarkets", contains(1)));
+    mvc.perform(get("/api/v1/markets").param("q", "yak").param("sport", "RUGBY"))
+        .andExpect(jsonPath("$.items[*].title", contains("Yak final")));
+    mvc.perform(get("/api/v1/markets").param("sport", "NOPE")).andExpect(status().isBadRequest());
+  }
+
+  @Test
+  void hotPicksAreMixedUndecidedAndNeverRepeatAPicture() throws Exception {
+    String[][] listed = {
+      {"Game 1", "Game 1", "SPORTS", "a", "0.50"},
+      {"Game 1 spread", "Game 1", "SPORTS", "b", "0.50"},
+      {"Game 2", "Game 2", "SPORTS", "a", "0.50"},
+      {"Decided", "Decided", "POLITICS", "c", "0.99"},
+      {"No picture", "No picture", "POLITICS", null, "0.50"},
+      {"Game 3", "Game 3", "SPORTS", "d", "0.40"},
+      {"Game 4", "Game 4", "SPORTS", "e", "0.40"},
+      {"Vote", "Vote", "POLITICS", "f", "0.30"},
+      {"Coin", "Coin", "CRYPTO", "g", "0.20"},
+      {"Film", "Film", "CULTURE", "h", "0.10"},
+    };
+    for (String[] m : listed) {
+      String image = m[3] == null ? null : "https://example.com/" + m[3] + ".png";
+      polymarket.list(m[0], m[1], Category.valueOf(m[2]), null, image, m[4]);
+    }
+    sync.sync(MarketSource.POLYMARKET);
+
+    String json =
+        mvc.perform(get("/api/v1/markets/hot"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$", hasSize(5)))
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+    assertThat(json).contains("Vote", "Coin", "Film").doesNotContain("Decided", "No picture");
+    List<String> pictures = JsonPath.read(json, "$[*].imageUrl");
+    assertThat(pictures).doesNotHaveDuplicates().doesNotContainNull();
+    List<String> sports = JsonPath.read(json, "$[?(@.category == 'SPORTS')].title");
+    assertThat(sports).hasSize(2);
+  }
+
+  @Test
+  void deletesOldFinishedMarketsOnlyWhenNobodyTradedThem() {
+    String old = polymarket.list("Forgotten", Category.OTHER, "1");
+    String traded = polymarket.list("Traded", Category.OTHER, "1");
+    String recent = polymarket.list("Recent", Category.OTHER, "1");
+    sync.sync(MarketSource.POLYMARKET);
+    List.of(old, traded, recent).forEach(id -> polymarket.resolve(id, "1"));
+    sync.sync(MarketSource.POLYMARKET);
+    jdbc.sql(
+            "UPDATE markets SET resolved_at = now() - interval '40 days' WHERE external_id IN (?, ?)")
+        .params(old, traded)
+        .update();
+    jdbc.sql("INSERT INTO practice_markets (market_id) VALUES (?)").param(idOf(traded)).update();
+
+    sync.deleteForgotten();
+
+    assertThat(count(old)).isZero();
+    assertThat(count(traded)).isOne();
+    assertThat(count(recent)).isOne();
+  }
+
+  private int count(String externalId) {
+    return jdbc.sql("SELECT count(*) FROM markets WHERE external_id = ?")
+        .param(externalId)
+        .query(Integer.class)
+        .single();
   }
 
   @Test

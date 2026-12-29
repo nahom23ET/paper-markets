@@ -4,6 +4,7 @@ import com.papermarkets.common.PageResponse;
 import com.papermarkets.market.dto.MarketDetail;
 import com.papermarkets.market.dto.MarketSummary;
 import com.papermarkets.market.dto.OrderBookResponse;
+import com.papermarkets.market.dto.SportCount;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -36,11 +37,24 @@ class MarketController {
   PageResponse<MarketSummary> search(
       @RequestParam(required = false) @Size(max = 100) String q,
       @RequestParam(required = false) Category category,
+      @RequestParam(required = false) Sport sport,
       @RequestParam(required = false) MarketSource source,
       @RequestParam(defaultValue = "VOLUME") MarketSort sort,
       @RequestParam(defaultValue = "0") @Min(0) @Max(1000) int page,
       @RequestParam(defaultValue = "24") @Min(1) @Max(60) int size) {
-    return markets.search(q, category, source, sort, page, size);
+    return markets.search(q, category, sport, source, sort, page, size);
+  }
+
+  /** The sports that have open markets, the largest first. */
+  @GetMapping("/markets/sports")
+  List<SportCount> sports() {
+    return markets.sports();
+  }
+
+  /** The most traded open questions, mixed so that no topic fills the list. */
+  @GetMapping("/markets/hot")
+  List<MarketSummary> hot() {
+    return markets.hot();
   }
 
   @GetMapping("/markets/{id}")

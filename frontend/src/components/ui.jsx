@@ -2,10 +2,10 @@ import { Link } from 'react-router'
 
 export function Panel({ title, action, className = '', children }) {
   return (
-    <section className={'bg-panel rounded-2xl p-4 sm:p-5 ' + className}>
+    <section className={'bg-panel border-line rounded-xl border p-4 sm:p-5 ' + className}>
       {(title || action) && (
         <div className="mb-4 flex items-center justify-between gap-3">
-          <h2 className="text-lg font-bold tracking-tight">{title}</h2>
+          <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
           {action}
         </div>
       )}
@@ -25,7 +25,7 @@ export function Button({ variant = 'primary', className = '', type = 'button', .
     <button
       type={type}
       className={
-        'min-h-11 rounded-xl px-4 py-2 font-bold transition disabled:cursor-not-allowed disabled:opacity-50 ' +
+        'min-h-11 rounded-xl px-4 py-2 font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ' +
         styles[variant] + ' ' + className
       }
       {...props}
@@ -82,9 +82,9 @@ export function Pager({ page, totalPages, onPage }) {
 /** Use inside a <dl>. */
 export function Stat({ label, value, tone = '', hint }) {
   return (
-    <div className="bg-panel rounded-2xl p-4 sm:p-5">
+    <div className="bg-panel border-line rounded-xl border p-4 sm:p-5">
       <dt className="text-muted text-sm">{label}</dt>
-      <dd className={'mt-1 text-2xl font-extrabold tracking-tight tabular-nums sm:text-3xl ' + tone}>{value}</dd>
+      <dd className={'mt-1 text-2xl font-semibold tracking-tight tabular-nums sm:text-3xl ' + tone}>{value}</dd>
       {hint && <dd className="text-muted mt-1.5 text-[13px]">{hint}</dd>}
     </div>
   )
@@ -93,7 +93,7 @@ export function Stat({ label, value, tone = '', hint }) {
 export function PageTitle({ title, children }) {
   return (
     <div>
-      <h1 className="text-4xl leading-tight font-extrabold tracking-tight">{title}</h1>
+      <h1 className="text-3xl leading-tight font-semibold tracking-tight">{title}</h1>
       {children && <p className="text-muted mt-2 max-w-3xl text-[15px] leading-relaxed">{children}</p>}
     </div>
   )

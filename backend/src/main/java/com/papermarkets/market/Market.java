@@ -31,6 +31,9 @@ public class Market {
   @Enumerated(EnumType.STRING)
   private Category category;
 
+  @Enumerated(EnumType.STRING)
+  private Sport sport;
+
   private String yesLabel;
   private String noLabel;
   private String imageUrl;
@@ -92,6 +95,10 @@ public class Market {
 
   public Category getCategory() {
     return category;
+  }
+
+  public Sport getSport() {
+    return sport;
   }
 
   public String getYesLabel() {

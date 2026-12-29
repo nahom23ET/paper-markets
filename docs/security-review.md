@@ -31,6 +31,7 @@ automated scans, not an independent penetration test.
 - Paper trades do not move the real market. A user can take the same shown size again after 10 minutes.
 
 ## After the review
-- The backend now refuses API calls that do not come through the site's proxy (`ProxyFilterTest`), so the visitor's address
-  used for rate limits cannot be faked.
+- The visitor's address used for rate limits comes from a header that Vercel sets itself. On hosts where the server has its own
+  public address, it refuses calls without the proxy's secret instead (`ProxyFilterTest`).
+- `/internal/wake` is not routed to the internet, checked live. Calling it more often would change nothing.
 - In production the tables live in a private schema that Supabase's own API does not publish.

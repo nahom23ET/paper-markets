@@ -101,14 +101,14 @@ app:
     read-timeout: 6s
     retry:
       attempts: 3
-      first-delay: 250ms
+      first-delay: 600ms
     polymarket:
       gamma-url: https://gamma-api.polymarket.com
       clob-url: https://clob.polymarket.com
       data-url: https://data-api.polymarket.com
-      discover-pages: 5
+      discover-pages: 40
     kalshi:
       url: https://external-api-read.kalshi.com/trade-api/v2
-      discover-pages: 8
+      discover-pages: 30
       request-gap: 400ms
       min-daily-volume: 100

@@ -92,8 +92,8 @@ export default function PracticeMarketPage() {
         <header className="max-lg:order-1">
           <Link to="/practice" className="text-brand text-sm font-semibold">Practice exchange</Link>
           <div className="mt-3 flex items-center gap-4">
-            <MarketImage market={market} className="size-14 rounded-2xl sm:size-16" />
-            <h1 className="min-w-0 text-2xl leading-[1.12] font-extrabold tracking-tight sm:text-4xl">{market.title}</h1>
+            <MarketImage market={market} className="size-14 rounded-xl sm:size-16" />
+            <h1 className="min-w-0 text-2xl leading-[1.12] font-semibold tracking-tight sm:text-4xl">{market.title}</h1>
           </div>
           <p className="text-muted mt-3 text-sm">
             {formatQuantity(market.openPairs)} pairs open · closes {formatDate(market.closesAt)} ·{' '}

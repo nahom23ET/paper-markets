@@ -144,7 +144,7 @@ export default function PortfolioPage() {
     <div className="space-y-6">
       <PageTitle title="Portfolio" />
       {me.data?.demo && (
-        <p className="border-brand/50 rounded-2xl border p-4 text-[15px] leading-relaxed">
+        <p className="border-brand/50 rounded-xl border p-4 text-[15px] leading-relaxed">
           <strong>This is your own demo account.</strong> Its past is made up of example trades we picked, in real markets at real
           past prices. Everything you trade from now on uses live prices. The account is gone when you log out.{' '}
           <Link to="/" className="text-brand font-semibold">Find a market to trade</Link>
@@ -153,9 +153,9 @@ export default function PortfolioPage() {
       {summary.isError && <ErrorNote error={summary.error} onRetry={summary.refetch} />}
       {s && (
         <dl className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-          <div className="bg-brand text-ink col-span-2 rounded-2xl p-5 sm:p-6">
+          <div className="bg-brand text-ink col-span-2 rounded-xl p-5 sm:p-6">
             <dt className="font-semibold">Account value</dt>
-            <dd className="mt-1 text-5xl leading-none font-extrabold tracking-tighter tabular-nums sm:text-6xl">{formatCredits(s.equity)}</dd>
+            <dd className="mt-1 text-5xl leading-none font-semibold tracking-tight tabular-nums sm:text-6xl">{formatCredits(s.equity)}</dd>
             <dd className="mt-6">
               <div aria-hidden="true" className="bg-ink/20 h-2.5 overflow-hidden rounded-full">
                 <div className="bg-ink h-full" style={{ width: (s.equity > 0 ? (s.cash / s.equity) * 100 : 0) + '%' }} />

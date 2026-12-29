@@ -59,9 +59,11 @@ A box is ticked only after the behaviour was seen working, by a test or in the r
 - [x] OWASP Top 10 review written down
 
 ## 10. Deploy
-- [ ] Java host chosen by Nahom
-- [ ] Database on Supabase, frontend on Vercel with `/api` proxied
-- [ ] Tested live
+- [x] Java host chosen by Nahom: Vercel, free plan
+- [x] Database on Supabase, frontend and backend on Vercel under one address
+- [x] Tested live: demo, trading, live prices, practice, analytics, leaderboard, logout, private addresses
+- [ ] Sign-up with a password on the live site
+- [ ] First scheduled wake-up seen in the database
 
 ## 11. Docs
 - [x] README, architecture diagram, ADRs
@@ -72,3 +74,12 @@ A box is ticked only after the behaviour was seen working, by a test or in the r
 - [x] Account value over time on the portfolio, thinned out as it gets older
 - [x] Practice bots around the real price, marked as bots, under the same rules as people
 - [x] One-click demo account with real past markets, off the leaderboard and rate limited
+
+## 13. Sports and hottest picks (Nahom's feedback)
+- [x] Choosing Sports shows the sports that have open markets, and each one filters the list
+- [x] The home page shows several of the most traded open questions with pictures, not one banner
+- [x] Thousands of open markets: the 4,000 most traded of Polymarket, and every Kalshi market with 100 contracts or more a day.
+      Kalshi's list is read in steps, and the place in it is kept when the server sleeps
+- [x] Finished markets that nobody traded are deleted after 7 days (Kalshi) or 30 days (Polymarket), so the free database does not fill up
+- [x] New look: charcoal, one gold accent, green and red only for the two sides, photos and thin lines
+- [ ] Seen on the live site

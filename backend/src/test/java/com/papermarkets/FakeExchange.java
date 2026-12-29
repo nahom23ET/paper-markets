@@ -9,6 +9,7 @@ import com.papermarkets.market.MarketStatus;
 import com.papermarkets.market.OrderBook;
 import com.papermarkets.market.OrderBook.Level;
 import com.papermarkets.market.PricePoint;
+import com.papermarkets.market.Sport;
 import com.papermarkets.market.adapter.MarketDataProvider;
 import com.papermarkets.market.adapter.ProviderUnavailableException;
 import java.io.IOException;
@@ -24,6 +25,7 @@ import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Consumer;
 
 /** An in-memory exchange, so integration tests control prices, outages and results. */
 public class FakeExchange implements MarketDataProvider {
@@ -45,6 +47,42 @@ public class FakeExchange implements MarketDataProvider {
   public String list(String title, Category category, String volume) {
     String id = "T-" + UUID.randomUUID();
     markets.put(id, snapshot(id, title, category, new BigDecimal(volume), MarketStatus.OPEN, null));
+    return id;
+  }
+
+  /** Lists an open market with everything the home page shows. */
+  public String list(
+      String title, String event, Category category, Sport sport, String image, String price) {
+    String id = "T-" + UUID.randomUUID();
+    MarketSnapshot m =
+        snapshot(id, title, category, new BigDecimal("900000"), MarketStatus.OPEN, null);
+    BigDecimal quote = new BigDecimal(price);
+    markets.put(
+        id,
+        new MarketSnapshot(
+            source,
+            id,
+            event,
+            title,
+            m.description(),
+            category,
+            sport,
+            "Yes",
+            "No",
+            image,
+            m.sourceUrl(),
+            m.yesToken(),
+            m.seriesTicker(),
+            m.status(),
+            quote,
+            quote,
+            quote,
+            m.volume24h(),
+            m.volumeTotal(),
+            m.openedAt(),
+            m.closesAt(),
+            null,
+            null));
     return id;
   }
 
@@ -89,6 +127,7 @@ public class FakeExchange implements MarketDataProvider {
         title,
         "Rules",
         category,
+        null,
         "Yes",
         "No",
         null,
@@ -113,9 +152,9 @@ public class FakeExchange implements MarketDataProvider {
   }
 
   @Override
-  public List<MarketSnapshot> discoverMarkets() {
+  public void discoverMarkets(Consumer<List<MarketSnapshot>> pages) {
     failIfDown();
-    return List.copyOf(markets.values());
+    pages.accept(List.copyOf(markets.values()));
   }
 
   @Override

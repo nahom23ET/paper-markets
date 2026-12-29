@@ -36,8 +36,8 @@ export default function LeaderboardPage() {
                 const mine = entry.username === me.data?.username
                 return (
                   <tr key={entry.username} className={mine ? 'bg-brand/15' : ''}>
-                    <Td><span className={'inline-grid h-9 min-w-9 place-items-center rounded-full px-2 font-extrabold tabular-nums ' + (MEDAL[entry.rank] ?? 'text-muted')}>{entry.rank}</span></Td>
-                    <Td><span className="text-[15px] font-bold">{entry.username}</span>{mine && <>{' '}<span className="text-muted">(you)</span></>}</Td>
+                    <Td><span className={'inline-grid h-9 min-w-9 place-items-center rounded-full px-2 font-semibold tabular-nums ' + (MEDAL[entry.rank] ?? 'text-muted')}>{entry.rank}</span></Td>
+                    <Td><span className="text-[15px] font-semibold">{entry.username}</span>{mine && <>{' '}<span className="text-muted">(you)</span></>}</Td>
                     <Td right>{formatCredits(entry.accountValue)}</Td>
                     <Td right><span className={profitClass(entry.profit)}>{formatSigned(entry.profit)}</span></Td>
                   </tr>

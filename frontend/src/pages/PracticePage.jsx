@@ -39,9 +39,9 @@ export default function PracticePage() {
       {markets.isPending && <Loading label="Loading markets" />}
       {markets.isError && <ErrorNote error={markets.error} onRetry={markets.refetch} />}
       {markets.isSuccess && markets.data.items.length === 0 && <Empty>New practice markets are being prepared. Try again in a minute.</Empty>}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {markets.data?.items.map((m) => (
-          <article key={m.id} className="bg-panel hover:bg-raised/70 relative flex flex-col gap-5 rounded-2xl p-4 transition-colors sm:p-5">
+          <article key={m.id} className="bg-panel border-line hover:border-muted/50 relative flex flex-col gap-5 rounded-xl border p-4 transition-colors sm:p-5">
             <div className="flex items-start gap-3">
               <MarketImage market={m} />
               <h2 className="line-clamp-3 min-w-0 text-[15px] leading-snug font-semibold">
@@ -50,9 +50,9 @@ export default function PracticePage() {
             </div>
             <div className="mt-auto"><PriceLine bid={m.bestBid} ask={m.bestAsk} real={realChance(m)} /></div>
             <dl className="grid grid-cols-3 gap-2 text-sm">
-              <div><dt className="text-muted text-[13px]">Best bid</dt><dd className="text-yes text-lg font-bold tabular-nums">{formatPrice(m.bestBid)}</dd></div>
-              <div><dt className="text-muted text-[13px]">Best ask</dt><dd className="text-no text-lg font-bold tabular-nums">{formatPrice(m.bestAsk)}</dd></div>
-              <div className="text-right"><dt className="text-muted text-[13px]">Real chance</dt><dd className="text-brand text-lg font-bold tabular-nums">{formatChance(realChance(m))}</dd></div>
+              <div><dt className="text-muted text-[13px]">Best bid</dt><dd className="text-yes text-lg font-semibold tabular-nums">{formatPrice(m.bestBid)}</dd></div>
+              <div><dt className="text-muted text-[13px]">Best ask</dt><dd className="text-no text-lg font-semibold tabular-nums">{formatPrice(m.bestAsk)}</dd></div>
+              <div className="text-right"><dt className="text-muted text-[13px]">Real chance</dt><dd className="text-brand text-lg font-semibold tabular-nums">{formatChance(realChance(m))}</dd></div>
             </dl>
             <p className="text-muted text-[13px]">{formatQuantity(m.openPairs)} pairs open · closes {formatDate(m.closesAt)}</p>
           </article>

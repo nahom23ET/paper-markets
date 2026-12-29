@@ -25,7 +25,10 @@ public enum Category {
           Map.entry("Financials", ECONOMICS),
           Map.entry("Companies", ECONOMICS),
           Map.entry("Science and Technology", TECH),
+          Map.entry("Commodities", ECONOMICS),
+          Map.entry("AI", TECH),
           Map.entry("Entertainment", CULTURE),
+          Map.entry("Mentions", CULTURE),
           Map.entry("Social", CULTURE),
           Map.entry("Climate and Weather", CLIMATE));
 

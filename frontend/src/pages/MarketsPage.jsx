@@ -2,21 +2,15 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import DemoButton from '../components/DemoButton.jsx'
-import Featured from '../components/Featured.jsx'
+import HotPicks from '../components/HotPicks.jsx'
 import { Icon } from '../components/icons.jsx'
 import MarketCard from '../components/MarketCard.jsx'
+import SportFilter from '../components/SportFilter.jsx'
 import { Empty, ErrorNote, Loading, Pager } from '../components/ui.jsx'
 import { api, query } from '../lib/api.js'
 import { useMe } from '../lib/auth.js'
-import { chance } from '../lib/format.js'
-import { CATEGORIES, SOURCES } from '../lib/markets.js'
+import { CATEGORIES, SOURCES, SPORTS } from '../lib/markets.js'
 import { useLivePrices } from '../lib/useLivePrices.js'
-
-/** The busiest market that is still undecided. A short list needs no headline. */
-function pickFeatured(items) {
-  if (items.length < 6) return undefined
-  return items.find((m) => chance(m) >= 0.15 && chance(m) <= 0.85)
-}
 
 const SORTS = [['VOLUME', 'Most traded today'], ['CLOSING', 'Closing soon'], ['NEWEST', 'Newest']]
 
@@ -29,6 +23,7 @@ export default function MarketsPage() {
   const filters = {
     q: params.get('q') ?? '',
     category: known(CATEGORIES, params.get('category')),
+    sport: params.get('category') === 'SPORTS' ? known(Object.entries(SPORTS), params.get('sport')) : '',
     source: known(Object.entries(SOURCES), params.get('source')),
     sort: known(SORTS, params.get('sort'), 'VOLUME'),
     page: Math.min(Math.max(Math.trunc(Number(params.get('page'))) || 0, 0), 1000),
@@ -69,59 +64,68 @@ export default function MarketsPage() {
     if (pastTheEnd) update({ page: lastPage }, { replace: true })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pastTheEnd, lastPage])
-  const quotes = useLivePrices(items.map((m) => m.id))
   const me = useMe()
   const front = !filters.q && !filters.category && !filters.source && filters.sort === 'VOLUME' && filters.page === 0
-  const featured = front ? pickFeatured(items) : undefined
+  const hotQuery = useQuery({
+    queryKey: ['markets', 'hot'],
+    queryFn: ({ signal }) => api.get('/markets/hot', { signal }),
+    refetchInterval: 60_000,
+    enabled: front,
+  })
+  // One or two questions are no selection.
+  const hot = front && hotQuery.data?.length >= 3 ? hotQuery.data : []
+  const hotIds = new Set(hot.map((m) => m.id))
+  const quotes = useLivePrices([...new Set([...hotIds, ...items.map((m) => m.id)])])
 
   return (
     <>
       <h1 className="sr-only">Markets</h1>
-      {featured && <Featured key={featured.id} market={featured} quote={quotes[featured.id]} />}
-      {featured && me.isSuccess && !me.data && (
-        <div className="mb-8 flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
+      <div className="border-line -mx-4 -mt-6 mb-6 flex gap-6 overflow-x-auto border-b px-4 sm:mx-0 sm:px-0 [scrollbar-width:none]" role="group" aria-label="Category">
+        {CATEGORIES.map(([value, label]) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={filters.category === value}
+            onClick={() => update({ category: value, sport: '' })}
+            className={
+              'min-h-12 border-b-2 text-[15px] font-medium whitespace-nowrap transition-colors ' +
+              (filters.category === value ? 'border-brand text-text' : 'text-muted hover:text-text border-transparent')
+            }
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {filters.category === 'SPORTS' && <SportFilter value={filters.sport} onChange={(sport) => update({ sport })} />}
+      {hot.length > 0 && <HotPicks markets={hot} quotes={quotes} />}
+      {front && me.isSuccess && !me.data && (
+        <div className="border-line mb-10 flex flex-wrap items-center justify-between gap-x-8 gap-y-4 border-y py-5">
           <p className="max-w-2xl text-lg leading-snug font-medium">
             Trade real Polymarket and Kalshi questions with 10,000 simulated credits, and find out how good your forecasts are.
           </p>
           <div className="flex flex-wrap gap-3 max-sm:w-full max-sm:*:flex-1">
-            <Link to="/signup" className="bg-text text-ink hover:bg-brand grid min-h-11 place-items-center rounded-xl px-5 text-center font-bold transition-colors">
+            <Link to="/signup" className="bg-brand text-ink hover:bg-text grid min-h-11 place-items-center rounded-xl px-5 text-center font-semibold transition-colors">
               Create an account
             </Link>
             <DemoButton />
           </div>
         </div>
       )}
-      <div className="-mx-4 mb-4 flex gap-1.5 overflow-x-auto px-4 py-1 [scrollbar-width:none]" role="group" aria-label="Category">
-        {CATEGORIES.map(([value, label]) => (
-          <button
-            key={value}
-            type="button"
-            aria-pressed={filters.category === value}
-            onClick={() => update({ category: value })}
-            className={
-              'flex min-h-10 items-center gap-2 rounded-full px-4 text-sm font-semibold whitespace-nowrap transition-colors ' +
-              (filters.category === value ? 'bg-brand text-ink' : 'bg-panel text-muted hover:text-text')
-            }
-          >
-            {value && <Icon name={value} className="size-4" />}
-            {label}
-          </button>
-        ))}
-      </div>
-      <div className="mb-6 flex flex-wrap gap-3">
+      <div className="mb-5 flex flex-wrap items-center gap-3">
+        {front && <h2 className="mr-3 text-2xl font-semibold">All markets</h2>}
         <div className="relative min-w-60 flex-1">
           <Icon name="search" className="text-muted pointer-events-none absolute top-3 left-3.5 size-5" />
           <input
-          type="search"
-          value={text}
-          maxLength={100}
-          onChange={(e) => {
-            setText(e.target.value)
-            setTyping(true)
-          }}
-          placeholder="Search markets"
-          aria-label="Search markets"
-          className="field w-full pl-11!"
+            type="search"
+            value={text}
+            maxLength={100}
+            onChange={(e) => {
+              setText(e.target.value)
+              setTyping(true)
+            }}
+            placeholder="Search markets"
+            aria-label="Search markets"
+            className="field w-full pl-11!"
         />
         </div>
         <select aria-label="Exchange" value={filters.source} onChange={(e) => update({ source: e.target.value })} className="field max-sm:flex-1">
@@ -140,8 +144,8 @@ export default function MarketsPage() {
       {markets.isPending && <Loading label="Loading markets" />}
       {markets.isError && <ErrorNote error={markets.error} onRetry={markets.refetch} />}
       {markets.isSuccess && items.length === 0 && <Empty>No open markets match this search.</Empty>}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        {items.filter((market) => market !== featured).map((market) => (
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        {items.filter((market) => !hotIds.has(market.id)).map((market) => (
           <MarketCard key={market.id} market={market} quote={quotes[market.id]} />
         ))}
       </div>

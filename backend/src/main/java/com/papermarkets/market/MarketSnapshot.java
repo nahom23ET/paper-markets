@@ -4,8 +4,8 @@ import java.math.BigDecimal;
 import java.time.Instant;
 
 /**
- * What an exchange says about a market right now. Null category, event title or series means "not
- * in this response".
+ * What an exchange says about a market right now. Null category, sport, event title or series means
+ * "not in this response".
  */
 public record MarketSnapshot(
     MarketSource source,
@@ -14,6 +14,7 @@ public record MarketSnapshot(
     String title,
     String description,
     Category category,
+    Sport sport,
     String yesLabel,
     String noLabel,
     String imageUrl,

@@ -55,10 +55,11 @@ export default function MarketPage() {
       {/* On a phone the ticket sits between the chart and the order book. */}
       <div className="max-lg:contents lg:space-y-6">
         <header className="max-lg:order-1 flex flex-wrap items-center gap-x-5 gap-y-4 pb-1">
-          <MarketImage market={market} className="size-16 rounded-2xl sm:size-20" />
+          <MarketImage market={market} className="size-14 rounded-xl sm:size-16" />
           <div className="min-w-0 flex-1 basis-56">
-            <h1 className="text-2xl leading-[1.12] font-extrabold tracking-tight sm:text-4xl">{market.title}</h1>
+            <h1 className="text-2xl leading-[1.12] font-semibold tracking-tight sm:text-3xl">{market.title}</h1>
             <p className="text-muted mt-2 text-sm">
+              {market.eventTitle && !market.title.includes(market.eventTitle) && market.eventTitle + ' · '}
               {SOURCES[market.source]} · {formatCompact(market.volumeTotal)} traded · closes {formatDate(market.closesAt)}
             </p>
             {STATUS[market.status] && <p className="mt-1 text-sm font-semibold">{STATUS[market.status]}</p>}
@@ -70,7 +71,7 @@ export default function MarketPage() {
           </div>
           {open && (
             <div className="max-sm:flex max-sm:w-full max-sm:items-baseline max-sm:gap-2 sm:text-right">
-              <div className="text-brand text-6xl leading-none font-extrabold tracking-tighter tabular-nums"><Live value={now}>{formatChance(now)}</Live></div>
+              <div className="text-5xl leading-none font-semibold tracking-tight tabular-nums"><Live value={now}>{formatChance(now)}</Live></div>
               <div className="text-muted mt-1 text-sm">chance of {market.yesLabel}</div>
             </div>
           )}

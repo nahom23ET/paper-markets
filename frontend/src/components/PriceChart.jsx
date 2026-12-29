@@ -56,7 +56,7 @@ export default function PriceChart({ marketId, label }) {
   return (
     <div>
       <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 className="min-w-0 truncate text-lg font-bold tracking-tight">Chance of {label}</h2>
+        <h2 className="min-w-0 truncate text-lg font-semibold tracking-tight">Chance of {label}</h2>
         <div role="group" aria-label="Time range" className="flex gap-1">
           {RANGES.map(([value, text]) => (
             <button key={value} type="button" aria-pressed={range === value} onClick={() => setRange(value)}

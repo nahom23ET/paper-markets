@@ -1,17 +1,17 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/figtree';
+@import '@fontsource-variable/archivo';
 
 @theme {
-  --color-ink: #120d18;
-  --color-panel: #1c1524;
-  --color-raised: #2b2138;
-  --color-line: #382c47;
-  --color-muted: #ad9fbd;
-  --color-text: #f7f2fb;
-  --color-brand: #c4b1ff;
-  --color-yes: #52e0a4;
-  --color-no: #ff8177;
-  --font-sans: 'Figtree Variable', ui-sans-serif, system-ui, 'Segoe UI', sans-serif;
+  --color-ink: #0c0e11;
+  --color-panel: #14171c;
+  --color-raised: #20252c;
+  --color-line: #282e37;
+  --color-muted: #98a2b0;
+  --color-text: #f1f3f6;
+  --color-brand: #f2b83d;
+  --color-yes: #35c784;
+  --color-no: #fa6a6a;
+  --font-sans: 'Archivo Variable', ui-sans-serif, system-ui, 'Segoe UI', sans-serif;
   --animate-up: flash-up 1.2s ease-out;
   --animate-down: flash-down 1.2s ease-out;
 
@@ -54,10 +54,5 @@
   /* 16px text on phones, because iOS zooms into smaller fields. */
   .field {
     @apply bg-ink border-line hover:border-muted/60 focus:border-brand min-h-11 rounded-xl border px-3.5 py-2 text-base transition-colors sm:text-sm;
-  }
-  /* A band that reaches both edges of the window, inside the centered page. */
-  .bleed {
-    margin-inline: calc(50% - 50vw);
-    padding-inline: max(1rem, calc(50vw - 40rem + 1rem));
   }
 }
