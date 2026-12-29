@@ -45,7 +45,7 @@ A box is ticked only after the behaviour was seen working, by a test or in the r
 - [x] Calibration of entry price against outcome
 
 ## 7. Leaderboard
-- [ ] Ranked by account value, paginated, exposes no private data
+- [x] Ranked by account value, paginated, exposes no private data
 
 ## 8. Matching engine
 - [ ] Practice markets copy real ones and settle from the same result

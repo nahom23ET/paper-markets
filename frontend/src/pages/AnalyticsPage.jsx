@@ -26,7 +26,7 @@ export default function AnalyticsPage() {
       <Panel title="Calibration">
         <p className="text-muted mb-4 max-w-2xl text-sm">
           A price of 0.70 says something is 70% likely. If you pay about 0.70 many times, about 70% of those should come true.
-          Dots above the line mean you bought too cheap, which is good for you. Dots below mean you overpaid.
+          The dashed line is that perfect match. Dots above it mean things came true more often than you paid for. Dots below mean you overpaid.
         </p>
         {a.calibration.length === 0 ? (
           <Empty>This fills up once markets you bought are resolved.</Empty>

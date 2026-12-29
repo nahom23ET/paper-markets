@@ -55,6 +55,7 @@ springdoc:
 app:
   cookie-secure: ${COOKIE_SECURE:true}
   frontend-origin: ${FRONTEND_ORIGIN:http://localhost:5173}
+  leaderboard-cache: 30s
   jobs:
     enabled: true
   rate-limit:

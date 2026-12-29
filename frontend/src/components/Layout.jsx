@@ -2,7 +2,7 @@ import { Link, NavLink, Outlet } from 'react-router'
 import { useAuthAction, useMe } from '../lib/auth.js'
 import { formatCredits } from '../lib/format.js'
 
-const LINKS = [['/', 'Markets'], ['/portfolio', 'Portfolio'], ['/analytics', 'Analytics']]
+const LINKS = [['/', 'Markets'], ['/portfolio', 'Portfolio'], ['/analytics', 'Analytics'], ['/leaderboard', 'Leaderboard']]
 
 function AccountMenu() {
   const me = useMe()

@@ -1,4 +1,5 @@
 app:
+  leaderboard-cache: 0s
   jobs:
     enabled: false
   rate-limit:

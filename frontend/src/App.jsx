@@ -5,6 +5,7 @@ import Layout from './components/Layout.jsx'
 import RequireLogin from './components/RequireLogin.jsx'
 import AnalyticsPage from './pages/AnalyticsPage.jsx'
 import AuthPage from './pages/AuthPage.jsx'
+import LeaderboardPage from './pages/LeaderboardPage.jsx'
 import MarketPage from './pages/MarketPage.jsx'
 import MarketsPage from './pages/MarketsPage.jsx'
 import NotFoundPage from './pages/NotFoundPage.jsx'
@@ -30,6 +31,7 @@ export default function App() {
           <Route element={<Layout />}>
             <Route index element={<MarketsPage />} />
             <Route path="markets/:id" element={<MarketPage />} />
+            <Route path="leaderboard" element={<LeaderboardPage />} />
             <Route path="login" element={<AuthPage key="login" mode="login" />} />
             <Route path="signup" element={<AuthPage key="signup" mode="signup" />} />
             <Route element={<RequireLogin />}>

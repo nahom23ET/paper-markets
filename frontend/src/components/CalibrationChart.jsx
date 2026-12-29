@@ -30,8 +30,7 @@ export default function CalibrationChart({ bins }) {
           <XAxis dataKey="averageEntryPrice" {...axis} label={{ value: 'Price you paid', position: 'bottom', offset: 2, ...title }} />
           <YAxis dataKey="averageResult" width={48} {...axis} label={{ value: 'Came true', angle: -90, position: 'insideLeft', offset: 4, ...title }} />
           <ZAxis dataKey="forecasts" range={[80, 400]} />
-          <ReferenceLine segment={[{ x: 0, y: 0 }, { x: 1, y: 1 }]} stroke="var(--color-muted)" strokeWidth={1.5} strokeDasharray="6 4"
-            label={{ value: 'Perfect calibration', position: 'insideBottomRight', ...title }} />
+          <ReferenceLine segment={[{ x: 0, y: 0 }, { x: 1, y: 1 }]} stroke="var(--color-muted)" strokeWidth={1.5} strokeDasharray="6 4" />
           <Tooltip content={<BinTooltip />} cursor={false} />
           <Scatter data={bins} fill="var(--color-brand)" stroke="var(--color-panel)" strokeWidth={2} isAnimationActive={false} />
         </ScatterChart>
