@@ -18,10 +18,17 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 public class PriceStreamService {
 
   static final int MAX_MARKETS_PER_STREAM = 60;
+  static final int MAX_STREAMS_PER_ADDRESS = 10;
   private static final int MAX_STREAMS = 500;
+
+  /** Each watched market is polled at an exchange, so visitors together may not watch them all. */
+  private static final int MAX_WATCHED = 600;
+
   private static final long STREAM_LIFETIME_MS = 30 * 60 * 1000L;
 
-  private final Map<SseEmitter, Set<Long>> streams = new ConcurrentHashMap<>();
+  private record Viewer(String address, Set<Long> marketIds) {}
+
+  private final Map<SseEmitter, Viewer> streams = new ConcurrentHashMap<>();
   private final Map<Long, QuoteUpdate> lastSent = new ConcurrentHashMap<>();
   private final MarketRepository markets;
   private final QuoteService quotes;
@@ -31,7 +38,7 @@ public class PriceStreamService {
     this.quotes = quotes;
   }
 
-  public SseEmitter open(Set<Long> marketIds) {
+  public SseEmitter open(Set<Long> marketIds, String address) {
     if (marketIds.isEmpty() || marketIds.size() > MAX_MARKETS_PER_STREAM) {
       throw ApiException.badRequest(
           "TOO_MANY_MARKETS", "Ask for 1 to " + MAX_MARKETS_PER_STREAM + " markets.");
@@ -40,11 +47,16 @@ public class PriceStreamService {
       throw new ApiException(
           HttpStatus.SERVICE_UNAVAILABLE, "STREAMS_FULL", "Live prices are busy. Try again soon.");
     }
+    if (streams.values().stream().filter(v -> v.address().equals(address)).count()
+        >= MAX_STREAMS_PER_ADDRESS) {
+      throw new ApiException(
+          HttpStatus.TOO_MANY_REQUESTS, "TOO_MANY_STREAMS", "Close some other tabs first.");
+    }
     SseEmitter emitter = new SseEmitter(STREAM_LIFETIME_MS);
     emitter.onCompletion(() -> streams.remove(emitter));
     emitter.onTimeout(emitter::complete);
     emitter.onError(e -> streams.remove(emitter));
-    streams.put(emitter, Set.copyOf(marketIds));
+    streams.put(emitter, new Viewer(address, Set.copyOf(marketIds)));
     // Something must be sent at once, or proxies hold the response headers back.
     send(emitter, SseEmitter.event().comment("connected").reconnectTime(3000));
     marketIds.stream()
@@ -57,7 +69,11 @@ public class PriceStreamService {
   /** Polls every watched market once and sends each change to the streams that asked for it. */
   public void publishChanges() {
     Set<Long> watched =
-        streams.values().stream().flatMap(Set::stream).collect(Collectors.toUnmodifiableSet());
+        streams.values().stream()
+            .flatMap(viewer -> viewer.marketIds().stream())
+            .distinct()
+            .limit(MAX_WATCHED)
+            .collect(Collectors.toUnmodifiableSet());
     lastSent.keySet().retainAll(watched);
     if (watched.isEmpty()) {
       return;
@@ -72,8 +88,8 @@ public class PriceStreamService {
           QuoteUpdate update = QuoteUpdate.of(id, book);
           QuoteUpdate previous = lastSent.put(id, update);
           if (previous == null || !previous.samePrices(update)) {
-            streams.forEach((emitter, ids) -> {
-              if (ids.contains(id)) {
+            streams.forEach((emitter, viewer) -> {
+              if (viewer.marketIds().contains(id)) {
                 send(emitter, event(update));
               }
             });

@@ -54,9 +54,9 @@ A box is ticked only after the behaviour was seen working, by a test or in the r
 - [x] A Yes and No pair costs 1 credit, and collateral always matches open pairs
 
 ## 9. Hardening
-- [ ] Structured logging, health checks
-- [ ] Concurrency tests and a load test with recorded results
-- [ ] OWASP Top 10 review written down
+- [x] Structured logging, health checks
+- [x] Concurrency tests and a load test with recorded results
+- [x] OWASP Top 10 review written down
 
 ## 10. Deploy
 - [ ] Java host chosen by Nahom

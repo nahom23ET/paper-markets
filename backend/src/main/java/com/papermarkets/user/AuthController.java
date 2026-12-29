@@ -1,5 +1,6 @@
 package com.papermarkets.user;
 
+import com.papermarkets.common.ApiException;
 import com.papermarkets.common.RateLimiter;
 import com.papermarkets.user.dto.LoginRequest;
 import com.papermarkets.user.dto.MeResponse;
@@ -8,6 +9,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -27,6 +30,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/auth")
 class AuthController {
+
+  private static final Logger log = LoggerFactory.getLogger(AuthController.class);
 
   private final UserService users;
   private final RateLimiter limiter;
@@ -67,7 +72,13 @@ class AuthController {
       HttpServletRequest request,
       HttpServletResponse response) {
     limiter.checkLogin(request.getRemoteAddr(), body.username());
-    return startSession(users.authenticate(body), request, response);
+    try {
+      return startSession(users.authenticate(body), request, response);
+    } catch (ApiException e) {
+      // No username: people sometimes type their password into that field.
+      log.atWarn().addKeyValue("address", request.getRemoteAddr()).log("login failed");
+      throw e;
+    }
   }
 
   @PostMapping("/logout")

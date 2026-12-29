@@ -24,6 +24,8 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
@@ -33,6 +35,8 @@ import org.springframework.stereotype.Service;
  */
 @Service
 public class TradeService {
+
+  private static final Logger log = LoggerFactory.getLogger(TradeService.class);
 
   /** A paused or closed market must be noticed before trading, so its status may not be older. */
   private static final Duration STATUS_MAX_AGE = Duration.ofSeconds(60);
@@ -86,7 +90,14 @@ public class TradeService {
     Market market = currentMarket(request.marketId());
     requireOpen(market.getStatus());
     OrderBook book = quotes.book(market).orElseThrow(TradeService::staleQuote);
-    return transactions.run(() -> fill(userId, idempotencyKey, request, book));
+    Result result = transactions.run(() -> fill(userId, idempotencyKey, request, book));
+    log.atInfo()
+        .addKeyValue("tradeId", result.trade().getId())
+        .addKeyValue("userId", userId)
+        .addKeyValue("marketId", request.marketId())
+        .addKeyValue("replayed", result.replayed())
+        .log("trade filled");
+    return result;
   }
 
   private Result fill(long userId, String key, TradeRequest request, OrderBook book) {

@@ -4,6 +4,7 @@ import com.papermarkets.common.PageResponse;
 import com.papermarkets.market.dto.MarketDetail;
 import com.papermarkets.market.dto.MarketSummary;
 import com.papermarkets.market.dto.OrderBookResponse;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
@@ -59,10 +60,10 @@ class MarketController {
   }
 
   @GetMapping(path = "/stream/prices", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-  ResponseEntity<SseEmitter> prices(@RequestParam Set<Long> marketIds) {
+  ResponseEntity<SseEmitter> prices(@RequestParam Set<Long> marketIds, HttpServletRequest request) {
     return ResponseEntity.ok()
         .cacheControl(CacheControl.noStore())
         .header("X-Accel-Buffering", "no")
-        .body(stream.open(marketIds));
+        .body(stream.open(marketIds, request.getRemoteAddr()));
   }
 }

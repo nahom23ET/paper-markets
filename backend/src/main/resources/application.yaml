@@ -45,6 +45,21 @@ management:
       probes:
         enabled: true
       show-details: never
+      # An exchange outage alone does not make this app unhealthy.
+      status:
+        order: DOWN,OUT_OF_SERVICE,UP,DEGRADED,UNKNOWN
+      group:
+        # What a host should ask before it sends traffic here.
+        readiness:
+          include: readinessState,db
+        exchanges:
+          include: exchangeSync
+
+# Set LOG_FORMAT=ecs to write one JSON object per line.
+logging:
+  structured:
+    format:
+      console: ${LOG_FORMAT:}
 
 springdoc:
   api-docs:

@@ -24,6 +24,24 @@ class ApplicationIT {
   }
 
   @Test
+  void readinessAndExchangeHealthAreSeparate() throws Exception {
+    mvc.perform(get("/actuator/health/readiness"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.status").value("UP"))
+        .andExpect(jsonPath("$.components").doesNotExist());
+    mvc.perform(get("/actuator/health/exchanges")).andExpect(status().isOk());
+    mvc.perform(get("/actuator/env")).andExpect(status().isUnauthorized());
+  }
+
+  @Test
+  void everyResponseCarriesItsOwnRequestId() throws Exception {
+    String sent = "from-the-client";
+    mvc.perform(get("/api/v1/markets").header("X-Request-Id", sent))
+        .andExpect(header().exists("X-Request-Id"))
+        .andExpect(header().string("X-Request-Id", org.hamcrest.Matchers.not(sent)));
+  }
+
+  @Test
   void openApiDocumentIsServed() throws Exception {
     mvc.perform(get("/api/v1/openapi"))
         .andExpect(status().isOk())

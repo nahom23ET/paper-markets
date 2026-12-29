@@ -171,4 +171,24 @@ class MarketApiIT {
     mvc.perform(get("/api/v1/stream/prices").param("marketIds", ids))
         .andExpect(status().isBadRequest());
   }
+
+  @Test
+  void oneAddressCannotTakeAllStreams() throws Exception {
+    long id = 987_654;
+    for (int i = 0; i <= PriceStreamService.MAX_STREAMS_PER_ADDRESS; i++) {
+      mvc.perform(
+              get("/api/v1/stream/prices")
+                  .param("marketIds", "" + id)
+                  .with(r -> {
+                    r.setRemoteAddr("203.0.113.9");
+                    return r;
+                  }))
+          .andExpect(
+              i < PriceStreamService.MAX_STREAMS_PER_ADDRESS
+                  ? request().asyncStarted()
+                  : status().isTooManyRequests());
+    }
+    mvc.perform(get("/api/v1/stream/prices").param("marketIds", "" + id))
+        .andExpect(request().asyncStarted());
+  }
 }
