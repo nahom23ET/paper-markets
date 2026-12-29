@@ -1,0 +1,56 @@
+package com.papermarkets.trading;
+
+import com.papermarkets.account.Money;
+import com.papermarkets.common.ApiException;
+import jakarta.persistence.MappedSuperclass;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+
+/** Shares with their cost, tracked at average cost. */
+@MappedSuperclass
+public abstract class Holding {
+
+  private BigDecimal quantity = BigDecimal.ZERO;
+  private BigDecimal cost = BigDecimal.ZERO;
+  private BigDecimal realizedPnl = BigDecimal.ZERO;
+
+  public void add(BigDecimal shares, BigDecimal paid) {
+    quantity = quantity.add(shares);
+    cost = cost.add(paid);
+  }
+
+  /**
+   * Removes shares at their average cost.
+   *
+   * @return the profit or loss made on them
+   */
+  public BigDecimal remove(BigDecimal shares, BigDecimal received) {
+    int left = quantity.compareTo(shares);
+    if (left < 0) {
+      throw ApiException.conflict(
+          "INSUFFICIENT_SHARES", "You do not have that many shares to sell.");
+    }
+    // Selling everything takes the whole cost, so no rounding remainder is left behind.
+    BigDecimal costOfShares =
+        left == 0
+            ? cost
+            : cost.multiply(shares).divide(quantity, Money.SCALE, RoundingMode.HALF_UP);
+    BigDecimal profit = received.subtract(costOfShares);
+    quantity = quantity.subtract(shares);
+    cost = cost.subtract(costOfShares);
+    realizedPnl = realizedPnl.add(profit);
+    return profit;
+  }
+
+  public BigDecimal getQuantity() {
+    return quantity;
+  }
+
+  public BigDecimal getCost() {
+    return cost;
+  }
+
+  public BigDecimal getRealizedPnl() {
+    return realizedPnl;
+  }
+}

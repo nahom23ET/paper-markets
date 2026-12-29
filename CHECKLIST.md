@@ -48,10 +48,10 @@ A box is ticked only after the behaviour was seen working, by a test or in the r
 - [x] Ranked by account value, paginated, exposes no private data
 
 ## 8. Matching engine
-- [ ] Practice markets copy real ones and settle from the same result
-- [ ] Limit orders, price-time priority, partial fills, cancel
-- [ ] Self-trade prevention, reserved balances
-- [ ] A Yes and No pair costs 1 credit, and collateral always matches open pairs
+- [x] Practice markets copy real ones and settle from the same result
+- [x] Limit orders, price-time priority, partial fills, cancel
+- [x] Self-trade prevention, reserved balances
+- [x] A Yes and No pair costs 1 credit, and collateral always matches open pairs
 
 ## 9. Hardening
 - [ ] Structured logging, health checks

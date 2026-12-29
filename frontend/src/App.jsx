@@ -10,6 +10,8 @@ import MarketPage from './pages/MarketPage.jsx'
 import MarketsPage from './pages/MarketsPage.jsx'
 import NotFoundPage from './pages/NotFoundPage.jsx'
 import PortfolioPage from './pages/PortfolioPage.jsx'
+import PracticeMarketPage from './pages/PracticeMarketPage.jsx'
+import PracticePage from './pages/PracticePage.jsx'
 
 const createClient = () =>
   new QueryClient({
@@ -32,6 +34,8 @@ export default function App() {
             <Route index element={<MarketsPage />} />
             <Route path="markets/:id" element={<MarketPage />} />
             <Route path="leaderboard" element={<LeaderboardPage />} />
+            <Route path="practice" element={<PracticePage />} />
+            <Route path="practice/:id" element={<PracticeMarketPage />} />
             <Route path="login" element={<AuthPage key="login" mode="login" />} />
             <Route path="signup" element={<AuthPage key="signup" mode="signup" />} />
             <Route element={<RequireLogin />}>
