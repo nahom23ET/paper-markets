@@ -1,0 +1,43 @@
+name: paper-markets
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-papermarkets}
+      POSTGRES_USER: ${POSTGRES_USER:-papermarkets}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Copy .env.example to .env first}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    build: ./backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-papermarkets}
+      DATABASE_USERNAME: ${POSTGRES_USER:-papermarkets}
+      DATABASE_PASSWORD: ${POSTGRES_PASSWORD}
+      # Browsers accept Secure cookies on http://localhost, so this stays on.
+      COOKIE_SECURE: "true"
+      FRONTEND_ORIGIN: http://localhost:5173
+    ports:
+      - "127.0.0.1:8080:8080"
+
+  frontend:
+    build: ./frontend
+    depends_on:
+      - backend
+    ports:
+      - "127.0.0.1:5173:8080"
+
+volumes:
+  db-data:
