@@ -93,4 +93,4 @@ A box is ticked only after the behaviour was seen working, by a test or in the r
 ## 15. Accounts instead of the demo (Nahom's decision)
 - [x] No page offers a demo, and the server refuses to open one
 - [x] A visitor sees "Create an account" at the top of the home page, before any market
-- [ ] Seen on the live site
+- [x] Seen on the live site
