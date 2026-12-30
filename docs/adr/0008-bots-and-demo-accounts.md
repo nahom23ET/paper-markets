@@ -1,6 +1,7 @@
 # 8. Practice bots and demo accounts
 
-**Status.** Accepted.
+**Status.** Accepted for the bots. Demo accounts are switched off since 2026-12-30 (`DEMO_ENABLED`): visitors can look
+around freely, and create an account to trade.
 
 **Problem.** A new visitor saw an empty practice exchange, an empty portfolio and an empty analytics page.
 

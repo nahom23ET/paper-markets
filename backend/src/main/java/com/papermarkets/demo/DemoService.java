@@ -31,6 +31,7 @@ import java.util.Map;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
@@ -38,6 +39,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /** Gives a visitor an account of their own that already has a month of example trades. */
 @Service
+@ConditionalOnBooleanProperty("app.demo.enabled")
 public class DemoService {
 
   private static final Logger log = LoggerFactory.getLogger(DemoService.class);

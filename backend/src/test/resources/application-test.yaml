@@ -2,6 +2,8 @@ app:
   leaderboard-cache: 0s
   jobs:
     enabled: false
+  demo:
+    enabled: true
   rate-limit:
     requests-per-minute: 100000
     logins-per-minute: 100

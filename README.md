@@ -15,7 +15,6 @@ and Kalshi. There is no real money and no crypto, and no order ever leaves the a
 - **Real markets.** Thousands of open markets with search, categories, price charts, order books and live prices.
 - **Paper trading.** Buy and sell Yes or No at the real best bid or ask, limited to the size shown there.
   Old quotes are refused.
-- **Demo account.** One click opens an account of your own with a month of example trades at real past prices.
 - **Portfolio and payouts.** Live value and a chart of it over time, profit and loss, trade history, and payouts from the real results.
 - **Analytics.** Win rate, Brier score, and a calibration chart that compares entry prices with outcomes.
 - **Practice exchange.** Copies of real markets where users trade with each other through a matching engine:
@@ -89,8 +88,8 @@ For development you need JDK 25 and Node 26. The commands are in [CLAUDE.md](CLA
 |---|---|---|
 | Backend unit tests | 62 | Every push |
 | Backend integration tests on a real PostgreSQL | 88 | Every push |
-| Frontend tests | 44 | Every push |
-| Browser tests against live exchange data | 6 | By hand, because they depend on the exchanges |
+| Frontend tests | 42 | Every push |
+| Browser tests against live exchange data | 5 | By hand, because they depend on the exchanges |
 
 One integration test sends 320 random orders from 8 users at once, and then checks that no credit appeared or
 disappeared. Under load on a laptop the app answered 256 requests per second without an error, see
@@ -113,6 +112,5 @@ See also the [security review](docs/security-review.md).
 - Rate limits, caches and live streams live in the memory of each server, so limits count per server.
 - The server sleeps when nobody visits. Prices and payouts then update every 6 hours, and within seconds of the next visit.
 - There is no email address on accounts, so a forgotten password cannot be reset.
-- Demo accounts cannot be opened again after logging out.
 
 Not affiliated with Polymarket or Kalshi.

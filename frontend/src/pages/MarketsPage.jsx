@@ -1,7 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import DemoButton from '../components/DemoButton.jsx'
 import HotPicks from '../components/HotPicks.jsx'
 import { Icon } from '../components/icons.jsx'
 import MarketCard from '../components/MarketCard.jsx'
@@ -98,16 +97,13 @@ export default function MarketsPage() {
         ))}
       </div>
       {front && me.isSuccess && !me.data && (
-        <section aria-label="Try it" className="border-line bg-panel mb-8 flex flex-wrap items-center justify-between gap-x-8 gap-y-4 rounded-xl border p-4 sm:px-6">
+        <section aria-label="Join" className="border-line bg-panel mb-8 flex flex-wrap items-center justify-between gap-x-8 gap-y-4 rounded-xl border p-4 sm:px-6">
           <p className="max-w-2xl leading-snug font-medium sm:text-lg">
-            Trade real Polymarket and Kalshi questions with 10,000 simulated credits, and find out how good your forecasts are.
+            Create a free account to trade real Polymarket and Kalshi questions with 10,000 simulated credits.
           </p>
-          <div className="flex flex-wrap gap-3 max-sm:w-full max-sm:*:flex-1">
-            <DemoButton solid />
-            <Link to="/signup" className="border-line hover:border-muted grid min-h-11 place-items-center rounded-xl border px-5 text-center font-semibold whitespace-nowrap transition-colors">
-              Create an account
-            </Link>
-          </div>
+          <Link to="/signup" className="bg-brand text-ink hover:bg-text grid min-h-11 place-items-center rounded-xl px-6 text-center font-semibold whitespace-nowrap transition-colors max-sm:w-full">
+            Create an account
+          </Link>
         </section>
       )}
       {filters.category === 'SPORTS' && <SportFilter value={filters.sport} onChange={(sport) => update({ sport })} />}

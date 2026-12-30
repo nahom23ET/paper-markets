@@ -26,7 +26,7 @@ automated scans, not an independent penetration test.
 - There is no email address, so there is no password reset and no email verification.
 - Nobody is alerted automatically. The logs have to be read, or connected to a service that does it.
 - One person can open several accounts. Practice credits are separate, so this cannot lift a leaderboard rank.
-- The demo endpoint writes about 40 rows without a login, and the ledger cannot be deleted. It is limited per address and
+- The demo endpoint is switched off. When `DEMO_ENABLED` is set, it writes about 40 rows without a login, and the ledger cannot be deleted. It is limited per address and
   for all visitors together (`RATE_LIMIT_DEMOS`, 100 a day), so someone could use up the demos for that day.
 - Paper trades do not move the real market. A user can take the same shown size again after 10 minutes.
 

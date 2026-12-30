@@ -85,7 +85,12 @@ A box is ticked only after the behaviour was seen working, by a test or in the r
 - [x] Seen on the live site, which went from 627 to 14,404 open markets
 
 ## 14. Demo button and team logos (Nahom's feedback)
-- [x] A visitor sees "Try the demo" at the top of the home page, before any market. A logged-in user does not
+- [x] A visitor sees "Try the demo" at the top of the home page (replaced in section 15)
 - [x] Game cards show the team or both teams, with logos from the exchange the market is on. A logo that does not load makes way for the old picture or icon
 - [x] Logos are looked up once and stored. When the lookup fails, markets still load
+- [x] Seen on the live site, where 7,478 of 8,994 sports markets had a logo
+
+## 15. Accounts instead of the demo (Nahom's decision)
+- [x] No page offers a demo, and the server refuses to open one
+- [x] A visitor sees "Create an account" at the top of the home page, before any market
 - [ ] Seen on the live site

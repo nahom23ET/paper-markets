@@ -90,6 +90,9 @@ app:
   stream-lifetime: ${STREAM_LIFETIME:30m}
   jobs:
     enabled: true
+  # Accounts without a sign-up. Off: visitors create an account to trade.
+  demo:
+    enabled: ${DEMO_ENABLED:false}
   rate-limit:
     requests-per-minute: ${RATE_LIMIT_REQUESTS:600}
     logins-per-minute: ${RATE_LIMIT_LOGINS:10}

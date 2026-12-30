@@ -70,39 +70,6 @@ test('the next page starts at the top', async () => {
   expect(window.scrollTo).toHaveBeenCalledWith(0, 0)
 })
 
-test('explains why a demo could not start', async () => {
-  serve({
-    'GET /auth/me': guest, 'GET /markets': () => page(Array.from({ length: 6 }, (_, i) => market({ id: i + 1 }))),
-    'GET /markets/hot': () => [],
-    'POST /auth/demo': () => [503, { code: 'DEMO_NOT_READY', detail: 'The demo is still being prepared.' }],
-  })
-  render(<App />)
-  await userEvent.click(await screen.findByRole('button', { name: 'Try the demo' }))
-  expect(await screen.findByText('The demo is still being prepared.')).toBeInTheDocument()
-})
-
-test('a visitor starts a demo without a form and lands on its portfolio', async () => {
-  let started = false
-  window.history.replaceState(null, '', '/login')
-  serve({
-    'GET /auth/me': () => (started ? me({ username: 'demo-1', demo: true }) : guest()),
-    'POST /auth/demo': () => {
-      started = true
-      return [201, me({ username: 'demo-1', demo: true })]
-    },
-    'GET /portfolio': () => ({ cash: 9000, positionsValue: 1500, equity: 10500, unrealizedPnl: 20, realizedPnl: 480 }),
-    'GET /portfolio/history': () => [{ at: '2026-12-01T00:00:00Z', value: 10000 }, { at: '2026-12-29T00:00:00Z', value: 10500 }],
-    'GET /portfolio/positions': () => page([]),
-    'GET /portfolio/payouts': () => page([]),
-    'GET /portfolio/trades': () => page([]),
-  })
-  render(<App />)
-  await userEvent.click(await screen.findByRole('button', { name: /Try the demo/ }))
-  expect(await screen.findByText('This is your own demo account.', {}, { timeout: 8000 })).toBeInTheDocument()
-  expect(screen.getByText('Demo account')).toBeInTheDocument()
-  expect(window.location.pathname).toBe('/portfolio')
-})
-
 test('sports can be narrowed down to one sport, and other categories forget it', async () => {
   const calls = serve({
     'GET /auth/me': guest, 'GET /markets': () => page([market()]), 'GET /markets/hot': () => [],
@@ -132,23 +99,6 @@ test('the home page shows several hot questions, and does not repeat them below'
   expect(screen.getByText('Calm')).toBeInTheDocument()
 })
 
-test('a visitor sees the demo button before anything else on the home page, a user does not', async () => {
-  const hot = [1, 2, 3].map((id) => market({ id, title: 'Hot ' + id }))
-  const answers = { 'GET /markets': () => page([market({ id: 9 })]), 'GET /markets/hot': () => hot }
-  serve({ ...answers, 'GET /auth/me': guest })
-  const { unmount } = render(<App />)
-  const picks = await screen.findByRole('region', { name: 'Hottest right now' })
-  const demo = screen.getByRole('button', { name: 'Try the demo' })
-  expect(demo.compareDocumentPosition(picks) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-  unmount()
-
-  serve({ ...answers, 'GET /auth/me': () => me() })
-  render(<App />)
-  await screen.findByTestId('balance')
-  await screen.findByRole('region', { name: 'Hottest right now' })
-  expect(screen.queryByRole('button', { name: 'Try the demo' })).not.toBeInTheDocument()
-})
-
 test('a game shows both teams, and a logo that does not load makes way for the next choice', async () => {
   const game = market({ category: 'SPORTS', logoUrl: 'https://example.com/a.png', otherLogoUrl: 'https://example.com/b.png', imageUrl: 'https://example.com/league.png' })
   markets(() => page([game]))
@@ -162,4 +112,26 @@ test('a game shows both teams, and a logo that does not load makes way for the n
   expect(shown()).toEqual(['league.png'])
   fireEvent.error(container.querySelector('article img'))
   expect(shown()).toEqual([])
+})
+
+test('a visitor is invited to create an account above the markets, a user is not', async () => {
+  const hot = [1, 2, 3].map((id) => market({ id, title: 'Hot ' + id }))
+  const answers = { 'GET /markets': () => page([market({ id: 9 })]), 'GET /markets/hot': () => hot }
+  serve({ ...answers, 'GET /auth/me': guest })
+  const { unmount } = render(<App />)
+  const picks = await screen.findByRole('region', { name: 'Hottest right now' })
+  const join = screen.getByRole('link', { name: 'Create an account' })
+  expect(join.compareDocumentPosition(picks) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  expect(screen.queryByRole('button', { name: /demo/i })).not.toBeInTheDocument()
+  await userEvent.click(join)
+  expect(await screen.findByRole('heading', { name: 'Create an account' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /demo/i })).not.toBeInTheDocument()
+  unmount()
+
+  window.history.replaceState(null, '', '/')
+  serve({ ...answers, 'GET /auth/me': () => me() })
+  render(<App />)
+  await screen.findByTestId('balance')
+  await screen.findByRole('region', { name: 'Hottest right now' })
+  expect(screen.queryByRole('link', { name: 'Create an account' })).not.toBeInTheDocument()
 })
