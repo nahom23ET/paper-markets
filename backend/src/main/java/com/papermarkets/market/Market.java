@@ -37,6 +37,10 @@ public class Market {
   private String yesLabel;
   private String noLabel;
   private String imageUrl;
+
+  private String logoUrl;
+
+  private String otherLogoUrl;
   private String sourceUrl;
   private String yesToken;
   private String seriesTicker;
@@ -111,6 +115,14 @@ public class Market {
 
   public String getImageUrl() {
     return imageUrl;
+  }
+
+  public String getLogoUrl() {
+    return logoUrl;
+  }
+
+  public String getOtherLogoUrl() {
+    return otherLogoUrl;
   }
 
   public String getSourceUrl() {

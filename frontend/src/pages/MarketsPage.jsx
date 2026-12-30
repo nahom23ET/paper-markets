@@ -73,7 +73,8 @@ export default function MarketsPage() {
     enabled: front,
   })
   // One or two questions are no selection.
-  const hot = front && hotQuery.data?.length >= 3 ? hotQuery.data : []
+  // It waits for the account, so the invitation above it does not push it down.
+  const hot = front && !me.isPending && hotQuery.data?.length >= 3 ? hotQuery.data : []
   const hotIds = new Set(hot.map((m) => m.id))
   const quotes = useLivePrices([...new Set([...hotIds, ...items.map((m) => m.id)])])
 
@@ -96,21 +97,21 @@ export default function MarketsPage() {
           </button>
         ))}
       </div>
-      {filters.category === 'SPORTS' && <SportFilter value={filters.sport} onChange={(sport) => update({ sport })} />}
-      {hot.length > 0 && <HotPicks markets={hot} quotes={quotes} />}
       {front && me.isSuccess && !me.data && (
-        <div className="border-line mb-10 flex flex-wrap items-center justify-between gap-x-8 gap-y-4 border-y py-5">
-          <p className="max-w-2xl text-lg leading-snug font-medium">
+        <section aria-label="Try it" className="border-line bg-panel mb-8 flex flex-wrap items-center justify-between gap-x-8 gap-y-4 rounded-xl border p-4 sm:px-6">
+          <p className="max-w-2xl leading-snug font-medium sm:text-lg">
             Trade real Polymarket and Kalshi questions with 10,000 simulated credits, and find out how good your forecasts are.
           </p>
           <div className="flex flex-wrap gap-3 max-sm:w-full max-sm:*:flex-1">
-            <Link to="/signup" className="bg-brand text-ink hover:bg-text grid min-h-11 place-items-center rounded-xl px-5 text-center font-semibold transition-colors">
+            <DemoButton solid />
+            <Link to="/signup" className="border-line hover:border-muted grid min-h-11 place-items-center rounded-xl border px-5 text-center font-semibold whitespace-nowrap transition-colors">
               Create an account
             </Link>
-            <DemoButton />
           </div>
-        </div>
+        </section>
       )}
+      {filters.category === 'SPORTS' && <SportFilter value={filters.sport} onChange={(sport) => update({ sport })} />}
+      {hot.length > 0 && <HotPicks markets={hot} quotes={quotes} />}
       <div className="mb-5 flex flex-wrap items-center gap-3">
         {front && <h2 className="mr-3 text-2xl font-semibold">All markets</h2>}
         <div className="relative min-w-60 flex-1">

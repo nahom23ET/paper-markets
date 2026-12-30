@@ -21,11 +21,12 @@ public class MarketWriter {
   private static final String UPSERT =
       """
       INSERT INTO markets (source, external_id, event_title, title, description, category, sport,
-          yes_label, no_label, image_url, source_url, yes_token, series_ticker, status,
+          yes_label, no_label, image_url, logo_url, other_logo_url, source_url, yes_token, series_ticker, status,
           yes_bid, yes_ask, last_price, volume_24h, volume_total, opened_at, closes_at,
           yes_payout, resolved_at, synced_at)
       VALUES (:source, :externalId, :eventTitle, :title, :description,
-          COALESCE(:category, 'OTHER'), :sport, :yesLabel, :noLabel, :imageUrl, :sourceUrl, :yesToken,
+          COALESCE(:category, 'OTHER'), :sport, :yesLabel, :noLabel, :imageUrl, :logoUrl,
+          :otherLogoUrl, :sourceUrl, :yesToken,
           :seriesTicker, :status, :yesBid, :yesAsk, :lastPrice, COALESCE(:volume24h, 0),
           COALESCE(:volumeTotal, 0), :openedAt, :closesAt, :yesPayout, :resolvedAt, now())
       ON CONFLICT (source, external_id) DO UPDATE SET
@@ -37,6 +38,9 @@ public class MarketWriter {
           yes_label = EXCLUDED.yes_label,
           no_label = EXCLUDED.no_label,
           image_url = EXCLUDED.image_url,
+          logo_url = COALESCE(EXCLUDED.logo_url, markets.logo_url),
+          other_logo_url = CASE WHEN EXCLUDED.logo_url IS NULL
+              THEN markets.other_logo_url ELSE EXCLUDED.other_logo_url END,
           source_url = COALESCE(EXCLUDED.source_url, markets.source_url),
           yes_token = EXCLUDED.yes_token,
           series_ticker = COALESCE(EXCLUDED.series_ticker, markets.series_ticker),
@@ -65,6 +69,35 @@ public class MarketWriter {
           OR quoted_at IS NULL OR quoted_at NOT BETWEEN now() - interval '15 seconds' AND now())
       """;
 
+  /**
+   * Kalshi names no team in markets about a whole game, such as its total points. All markets of
+   * one game share the middle part of their ticker (KXNBATOTAL-26DEC30NOPDET-192), so the logos
+   * come from the market on who wins. Rows are locked in the same order as in the other updates.
+   */
+  private static final String SHARE_GAME_LOGOS =
+      """
+      WITH games AS (
+        SELECT sport, split_part(external_id, '-', 2) AS game,
+            array_agg(logo_url ORDER BY
+                strpos(split_part(external_id, '-', 2), split_part(external_id, '-', 3))) AS logos
+        FROM markets
+        WHERE source = 'KALSHI' AND status = 'OPEN' AND sport IS NOT NULL
+          AND split_part(external_id, '-', 1) LIKE '%GAME'
+          AND logo_url IS NOT NULL AND other_logo_url IS NULL
+        GROUP BY 1, 2
+        HAVING count(*) = 2
+      ), targets AS (
+        SELECT m.id, g.logos
+        FROM markets m
+        JOIN games g ON g.sport = m.sport AND g.game = split_part(m.external_id, '-', 2)
+        WHERE m.source = 'KALSHI' AND m.status = 'OPEN' AND m.logo_url IS NULL
+        ORDER BY m.external_id
+        FOR UPDATE OF m
+      )
+      UPDATE markets m SET logo_url = t.logos[1], other_logo_url = t.logos[2]
+      FROM targets t WHERE m.id = t.id
+      """;
+
   private final NamedParameterJdbcTemplate jdbc;
 
   MarketWriter(NamedParameterJdbcTemplate jdbc) {
@@ -82,6 +115,11 @@ public class MarketWriter {
     if (rows.length > 0) {
       jdbc.batchUpdate(UPSERT, rows);
     }
+  }
+
+  @Transactional
+  public void shareGameLogos() {
+    jdbc.update(SHARE_GAME_LOGOS, Map.of());
   }
 
   @Transactional
@@ -117,6 +155,8 @@ public class MarketWriter {
         .addValue("yesLabel", cut(m.yesLabel(), 200))
         .addValue("noLabel", cut(m.noLabel(), 200))
         .addValue("imageUrl", https(m.imageUrl()), Types.VARCHAR)
+        .addValue("logoUrl", https(m.logoUrl()), Types.VARCHAR)
+        .addValue("otherLogoUrl", https(m.otherLogoUrl()), Types.VARCHAR)
         .addValue("sourceUrl", https(m.sourceUrl()), Types.VARCHAR)
         .addValue("yesToken", m.yesToken(), Types.VARCHAR)
         .addValue("seriesTicker", m.seriesTicker(), Types.VARCHAR)

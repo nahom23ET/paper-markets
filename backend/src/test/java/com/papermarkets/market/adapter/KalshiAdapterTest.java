@@ -136,6 +136,52 @@ class KalshiAdapterTest {
     assertThat(server.requests).hasSize(3);
   }
 
+  @Test
+  void findsTheLogosOfTeamsOnceAndLivesWithoutThem() {
+    String away = "d3c8c2ac-c4a0-4d67-8b16-53cb91118dfc";
+    String home = "65569528-1888-40aa-9d62-2b0e8142a9b4";
+    String page =
+        events(
+            "",
+            market(
+                "A",
+                "500",
+                "active",
+                ",\"custom_strike\":{\"basketball_team\":\"%s\"}".formatted(home)),
+            market(
+                "B",
+                "500",
+                "active",
+                ",\"custom_strike\":{\"home_team_id\":\"%s\",\"away_team_id\":\"%s\"}"
+                    .formatted(home, away)),
+            market("C", "500", "active", ",\"custom_strike\":{\"Word\":\"Tariff\"}"));
+    server
+        .reply(200, page)
+        .reply(400, "{}")
+        .reply(200, page)
+        .reply(
+            200,
+            """
+            {"structured_targets":[
+              {"id":"%s","type":"basketball_team","details":{"image_url":"https://k/det.webp"}},
+              {"id":"%s","type":"basketball_team","details":{"image_url":"https://k/nop.webp"}}]}\
+            """
+                .formatted(home, away))
+        .reply(200, page);
+    assertThat(discover()).hasSize(3).allMatch(m -> m.logoUrl() == null);
+
+    List<MarketSnapshot> found = discover();
+    assertThat(found)
+        .extracting(MarketSnapshot::logoUrl)
+        .containsExactly("https://k/det.webp", "https://k/nop.webp", null);
+    assertThat(found)
+        .extracting(MarketSnapshot::otherLogoUrl)
+        .containsExactly(null, "https://k/det.webp", null);
+    int requests = server.requests.size();
+    assertThat(discover().getFirst().logoUrl()).isEqualTo("https://k/det.webp");
+    assertThat(server.requests).hasSize(requests + 1);
+  }
+
   @ParameterizedTest
   @CsvSource(
       delimiter = '|',

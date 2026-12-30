@@ -17,6 +17,8 @@ public record PracticeMarketSummary(
     String yesLabel,
     String noLabel,
     String imageUrl,
+    String logoUrl,
+    String otherLogoUrl,
     String status,
     Instant closesAt,
     BigDecimal yesPayout,

@@ -19,6 +19,7 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -42,6 +43,7 @@ public class PolymarketAdapter implements MarketDataProvider {
 
   private static final Logger log = LoggerFactory.getLogger(PolymarketAdapter.class);
   private static final int PAGE = 100;
+  private static final int GAME_BATCH = 50;
   private static final int MAX_HISTORY_PAGES = 5;
   private static final DateTimeFormatter SQL_TIME =
       DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss[.SSSSSS][.SSSSS][.SSSS][.SSS][.SS][.S]X");
@@ -52,6 +54,7 @@ public class PolymarketAdapter implements MarketDataProvider {
   private final int discoverPages;
   private final JsonMapper json;
   private final Clock clock;
+  private final Lookup<List<Team>> teams = new Lookup<>(GAME_BATCH, this::readTeams);
 
   public PolymarketAdapter(
       RestClient.Builder builder, ProviderProperties config, JsonMapper json, Clock clock) {
@@ -92,6 +95,12 @@ public class PolymarketAdapter implements MarketDataProvider {
                   })
                   .retrieve()
                   .body(GammaPage.class));
+      teams.learn(
+          result.markets().stream()
+              .map(PolymarketAdapter::event)
+              .filter(e -> e != null && e.gameId() != null)
+              .map(GammaEvent::id)
+              .toList());
       pages.accept(convert(result));
       cursor = result.nextCursor();
       if (cursor == null || cursor.isBlank()) {
@@ -224,6 +233,48 @@ public class PolymarketAdapter implements MarketDataProvider {
     return points;
   }
 
+  /** The market list leaves the teams out, so the games are asked for them. */
+  private Map<String, List<Team>> readTeams(List<String> eventIds) {
+    GammaEvent[] result =
+        gamma.call(http ->
+            http.get()
+                .uri(uri ->
+                    uri.path("/events")
+                        .queryParam("limit", GAME_BATCH)
+                        .queryParam("include_markets", false)
+                        .queryParam("id", eventIds.toArray())
+                        .build())
+                .retrieve()
+                .body(GammaEvent[].class));
+    Map<String, List<Team>> found = new HashMap<>();
+    for (GammaEvent event : result) {
+      if (event.teams() != null && event.teams().size() == 2) {
+        found.put(event.id(), event.teams());
+      }
+    }
+    return found;
+  }
+
+  /** The Yes team first, only the team a question names, or both for a whole game. */
+  private List<String> logos(GammaMarket m, List<String> outcomes, GammaEvent event) {
+    List<Team> both =
+        event == null || event.id() == null ? List.of() : teams.get(event.id()).orElse(List.of());
+    if (both.stream().anyMatch(t -> t.name() == null || t.logo() == null)) {
+      return List.of();
+    }
+    List<Team> named = both.stream().filter(t -> m.question().contains(t.name())).toList();
+    boolean teamsAreOutcomes = both.stream().anyMatch(t -> outcomes.contains(t.name()));
+    List<Team> shown = named.size() == 1 && !teamsAreOutcomes ? named : both;
+    return shown.stream()
+        .sorted(Comparator.comparing(t -> !outcomes.getFirst().equals(t.name())))
+        .map(Team::logo)
+        .toList();
+  }
+
+  private static GammaEvent event(GammaMarket m) {
+    return m.events() == null || m.events().isEmpty() ? null : m.events().getFirst();
+  }
+
   private List<MarketSnapshot> convert(GammaPage page) {
     return page.markets().stream().map(this::toSnapshot).filter(Objects::nonNull).toList();
   }
@@ -242,7 +293,8 @@ public class PolymarketAdapter implements MarketDataProvider {
               ? List.of()
               : m.tags().stream().map(Tag::slug).filter(Objects::nonNull).toList();
       Category category = tags.isEmpty() ? null : Category.fromPolymarketTags(tags);
-      GammaEvent event = m.events() == null || m.events().isEmpty() ? null : m.events().getFirst();
+      GammaEvent event = event(m);
+      List<String> logos = logos(m, outcomes, event);
       return new MarketSnapshot(
           source(),
           m.id(),
@@ -254,6 +306,8 @@ public class PolymarketAdapter implements MarketDataProvider {
           outcomes.get(0),
           outcomes.get(1),
           m.image(),
+          logos.isEmpty() ? null : logos.getFirst(),
+          logos.size() < 2 ? null : logos.get(1),
           event == null ? null : "https://polymarket.com/event/" + event.slug(),
           tokens.getFirst(),
           null,
@@ -372,7 +426,9 @@ public class PolymarketAdapter implements MarketDataProvider {
       List<GammaEvent> events,
       List<Tag> tags) {}
 
-  record GammaEvent(String title, String slug) {}
+  record GammaEvent(String id, String title, String slug, Long gameId, List<Team> teams) {}
+
+  record Team(String name, String logo) {}
 
   record Tag(String slug) {}
 

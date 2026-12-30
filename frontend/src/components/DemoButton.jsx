@@ -2,7 +2,7 @@ import { useNavigate } from 'react-router'
 import { useAuthAction } from '../lib/auth.js'
 
 /** Logs a visitor in to an example account of their own, without a form. */
-export default function DemoButton({ className = '', children = 'Try the demo' }) {
+export default function DemoButton({ className = '', solid = false, children = 'Try the demo' }) {
   const start = useAuthAction('demo')
   const navigate = useNavigate()
   async function open() {
@@ -19,7 +19,7 @@ export default function DemoButton({ className = '', children = 'Try the demo' }
     <div className={className}>
       <button type="button" disabled={start.isPending}
         onClick={open}
-        className="border-brand text-brand hover:bg-brand hover:text-ink min-h-11 w-full rounded-xl border-2 px-5 font-semibold transition-colors disabled:opacity-60">
+        className={(solid ? 'bg-brand text-ink hover:bg-text ' : 'border-brand text-brand hover:bg-brand hover:text-ink border-2 ') + 'min-h-11 w-full rounded-xl px-5 font-semibold transition-colors disabled:opacity-60'}>
         {start.isPending ? 'Preparing your demo…' : children}
       </button>
       {start.isError && <p role="alert" className="text-no mt-2 text-sm">{start.error.message}</p>}

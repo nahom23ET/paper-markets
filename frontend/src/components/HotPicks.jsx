@@ -19,7 +19,7 @@ function Pick({ market, quote, lead }) {
         (lead ? 'sm:col-span-2 lg:row-span-2' : '')
       }
     >
-      <MarketImage market={market} className={'min-h-0 w-full flex-1 ' + (lead ? 'basis-40 sm:basis-64' : 'basis-40 sm:basis-32')} />
+      <MarketImage cover market={market} className={'min-h-0 w-full flex-1 ' + (lead ? 'basis-40 sm:basis-64' : 'basis-40 sm:basis-32')} />
       <div className={'space-y-3 p-4 ' + (lead ? 'lg:space-y-4 lg:p-6' : '')}>
         <p className="text-muted text-[13px]">{LABELS[market.category]} · {formatCompact(market.volume24h)} today</p>
         <div className={'flex items-start justify-between gap-4 ' + (lead ? '' : 'sm:min-h-16')}>

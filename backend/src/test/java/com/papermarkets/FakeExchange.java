@@ -70,6 +70,8 @@ public class FakeExchange implements MarketDataProvider {
             "Yes",
             "No",
             image,
+            null,
+            null,
             m.sourceUrl(),
             m.yesToken(),
             m.seriesTicker(),
@@ -84,6 +86,40 @@ public class FakeExchange implements MarketDataProvider {
             null,
             null));
     return id;
+  }
+
+  /** Lists an open game market with a real ticker. */
+  public void listGame(String ticker, Sport sport, String logo) {
+    MarketSnapshot m =
+        snapshot(ticker, ticker, Category.SPORTS, BigDecimal.ONE, MarketStatus.OPEN, null);
+    markets.put(
+        ticker,
+        new MarketSnapshot(
+            source,
+            ticker,
+            m.eventTitle(),
+            m.title(),
+            m.description(),
+            m.category(),
+            sport,
+            m.yesLabel(),
+            m.noLabel(),
+            null,
+            logo,
+            null,
+            m.sourceUrl(),
+            m.yesToken(),
+            m.seriesTicker(),
+            m.status(),
+            m.yesBid(),
+            m.yesAsk(),
+            m.lastPrice(),
+            m.volume24h(),
+            m.volumeTotal(),
+            m.openedAt(),
+            m.closesAt(),
+            null,
+            null));
   }
 
   public void setBook(String id, String bid, String bidSize, String ask, String askSize) {
@@ -130,6 +166,8 @@ public class FakeExchange implements MarketDataProvider {
         null,
         "Yes",
         "No",
+        null,
+        null,
         null,
         "https://example.com/" + id,
         "token-" + id,

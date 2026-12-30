@@ -24,6 +24,7 @@ import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -37,6 +38,8 @@ import org.springframework.web.client.RestClient;
 public class KalshiAdapter implements MarketDataProvider {
 
   private static final Logger log = LoggerFactory.getLogger(KalshiAdapter.class);
+  private static final Pattern TARGET_ID =
+      Pattern.compile("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}");
   private static final int EVENT_PAGE = 200;
   private static final int BATCH = 100;
   private static final int MAX_CHART_POINTS = 300;
@@ -49,6 +52,7 @@ public class KalshiAdapter implements MarketDataProvider {
   /** Only a series names its sport. The list is long and hardly changes, so it is read rarely. */
   private final Map<String, Sport> sportBySeries = new ConcurrentHashMap<>();
 
+  private final Lookup<String> logos = new Lookup<>(BATCH, this::readLogos);
   private volatile Instant sportsReadAt = Instant.MIN;
   private final SweepPositions positions;
 
@@ -82,6 +86,8 @@ public class KalshiAdapter implements MarketDataProvider {
         }
         throw e;
       }
+      logos.learn(
+          result.events().stream().flatMap(this::busy).flatMap(m -> m.targets().stream()).toList());
       pages.accept(result.events().stream().flatMap(this::busyMarkets).toList());
       cursor = Objects.requireNonNullElse(result.cursor(), "");
       positions.save(source(), cursor);
@@ -104,10 +110,13 @@ public class KalshiAdapter implements MarketDataProvider {
   }
 
   private Stream<MarketSnapshot> busyMarkets(Event event) {
+    return busy(event).map(m -> toSnapshot(m, event)).filter(Objects::nonNull);
+  }
+
+  private Stream<KalshiMarket> busy(Event event) {
     return Objects.requireNonNullElse(event.markets(), List.<KalshiMarket>of()).stream()
-        .filter(m -> m.volume24h() != null && m.volume24h().compareTo(config.minDailyVolume()) >= 0)
-        .map(m -> toSnapshot(m, event))
-        .filter(Objects::nonNull);
+        .filter(
+            m -> m.volume24h() != null && m.volume24h().compareTo(config.minDailyVolume()) >= 0);
   }
 
   @Override
@@ -245,6 +254,28 @@ public class KalshiAdapter implements MarketDataProvider {
     }
   }
 
+  /** The pictures of teams and players, by the id that markets refer to. */
+  private Map<String, String> readLogos(List<String> ids) {
+    TargetPage result =
+        paced(client ->
+            client
+                .get()
+                .uri(uri ->
+                    uri.path("/structured_targets")
+                        .queryParam("page_size", BATCH)
+                        .queryParam("ids", ids.toArray())
+                        .build())
+                .retrieve()
+                .body(TargetPage.class));
+    Map<String, String> found = new HashMap<>();
+    for (Target target : Objects.requireNonNullElse(result.targets(), List.<Target>of())) {
+      if (target.details() != null && target.details().imageUrl() != null) {
+        found.put(target.id(), target.details().imageUrl());
+      }
+    }
+    return found;
+  }
+
   /** Returns null for anything that is not a plain 1-credit binary market. */
   private MarketSnapshot toSnapshot(KalshiMarket m, Event event) {
     boolean plain =
@@ -254,6 +285,8 @@ public class KalshiAdapter implements MarketDataProvider {
       return null;
     }
     BigDecimal payout = payout(m);
+    // One team or player, or both teams when the market is about the whole game.
+    List<String> pictures = m.targets().stream().flatMap(id -> logos.get(id).stream()).toList();
     String yes = Objects.requireNonNullElse(m.yesSubTitle(), "");
     String title = yes.isBlank() || m.title().contains(yes) ? m.title() : m.title() + ": " + yes;
     return new MarketSnapshot(
@@ -267,6 +300,8 @@ public class KalshiAdapter implements MarketDataProvider {
         "Yes",
         "No",
         null,
+        pictures.isEmpty() ? null : pictures.getFirst(),
+        pictures.size() < 2 ? null : pictures.get(1),
         event == null ? null : "https://kalshi.com/markets/" + event.seriesTicker().toLowerCase(),
         null,
         event == null ? null : event.seriesTicker(),
@@ -337,6 +372,12 @@ public class KalshiAdapter implements MarketDataProvider {
 
   record Series(String ticker, List<String> tags) {}
 
+  record TargetPage(@JsonProperty("structured_targets") List<Target> targets) {}
+
+  record Target(String id, TargetDetails details) {}
+
+  record TargetDetails(@JsonProperty("image_url") String imageUrl) {}
+
   record MarketPage(List<KalshiMarket> markets) {}
 
   record KalshiMarket(
@@ -356,7 +397,20 @@ public class KalshiAdapter implements MarketDataProvider {
       @JsonProperty("open_time") Instant openTime,
       @JsonProperty("close_time") Instant closeTime,
       @JsonProperty("settlement_value_dollars") BigDecimal settlementValue,
-      @JsonProperty("settlement_ts") Instant settledAt) {}
+      @JsonProperty("settlement_ts") Instant settledAt,
+      @JsonProperty("custom_strike") Map<String, Object> strike) {
+
+    /** The ids of the teams or players that the market names, the away team first. */
+    List<String> targets() {
+      return strike == null
+          ? List.of()
+          : strike.entrySet().stream()
+              .filter(e -> e.getValue() instanceof String id && TARGET_ID.matcher(id).matches())
+              .sorted(Map.Entry.comparingByKey())
+              .map(e -> (String) e.getValue())
+              .toList();
+    }
+  }
 
   record BookPage(List<TickerBook> orderbooks) {}
 

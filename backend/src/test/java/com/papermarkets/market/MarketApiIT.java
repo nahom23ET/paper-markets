@@ -14,6 +14,7 @@ import com.papermarkets.FakeExchange;
 import com.papermarkets.IntegrationTest;
 import com.papermarkets.MutableClock;
 import java.time.Duration;
+import java.util.Arrays;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -124,6 +125,31 @@ class MarketApiIT {
     assertThat(pictures).doesNotHaveDuplicates().doesNotContainNull();
     List<String> sports = JsonPath.read(json, "$[?(@.category == 'SPORTS')].title");
     assertThat(sports).hasSize(2);
+  }
+
+  @Test
+  void marketsAboutAWholeGameBorrowTheLogosOfBothTeams() {
+    String game = "26DEC30ZZAZZB";
+    kalshi.listGame("KXNBAGAME-" + game + "-ZZB", Sport.BASKETBALL, "https://k/b.webp");
+    kalshi.listGame("KXNBAGAME-" + game + "-ZZA", Sport.BASKETBALL, "https://k/a.webp");
+    kalshi.listGame("KXNBATOTAL-" + game + "-192", Sport.BASKETBALL, null);
+    kalshi.listGame("KXNBASPREAD-" + game + "-ZZB3", Sport.BASKETBALL, "https://k/b.webp");
+    kalshi.listGame("KXNFLTOTAL-" + game + "-40", Sport.FOOTBALL, null);
+    for (int run = 0; run < 2; run++) {
+      sync.sync(MarketSource.KALSHI);
+      assertThat(logosOf("KXNBATOTAL-" + game + "-192"))
+          .containsExactly("https://k/a.webp", "https://k/b.webp");
+      assertThat(logosOf("KXNBASPREAD-" + game + "-ZZB3"))
+          .containsExactly("https://k/b.webp", null);
+      assertThat(logosOf("KXNFLTOTAL-" + game + "-40")).containsExactly(null, null);
+    }
+  }
+
+  private List<String> logosOf(String externalId) {
+    return jdbc.sql("SELECT logo_url, other_logo_url FROM markets WHERE external_id = ?")
+        .param(externalId)
+        .query((row, i) -> Arrays.asList(row.getString(1), row.getString(2)))
+        .single();
   }
 
   @Test

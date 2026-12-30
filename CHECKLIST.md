@@ -83,3 +83,9 @@ A box is ticked only after the behaviour was seen working, by a test or in the r
 - [x] Finished markets that nobody traded are deleted after 7 days (Kalshi) or 30 days (Polymarket), so the free database does not fill up
 - [x] New look: charcoal, one gold accent, green and red only for the two sides, photos and thin lines
 - [x] Seen on the live site, which went from 627 to 14,404 open markets
+
+## 14. Demo button and team logos (Nahom's feedback)
+- [x] A visitor sees "Try the demo" at the top of the home page, before any market. A logged-in user does not
+- [x] Game cards show the team or both teams, with logos from the exchange the market is on. A logo that does not load makes way for the old picture or icon
+- [x] Logos are looked up once and stored. When the lookup fails, markets still load
+- [ ] Seen on the live site

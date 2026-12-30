@@ -69,6 +69,7 @@ public class MarketSyncService {
       if (!stale.isEmpty()) {
         writer.upsert(provider.fetchMarkets(stale));
       }
+      writer.shareGameLogos();
       log.info("Synced {}: {} discovered, {} refreshed", source, found.get(), stale.size());
     } catch (ProviderUnavailableException e) {
       log.warn("Sync of {} failed, keeping existing data: {}", source, e.getCause().toString());

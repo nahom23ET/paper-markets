@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, test, vi } from 'vitest'
 import App from '../App.jsx'
@@ -130,4 +130,36 @@ test('the home page shows several hot questions, and does not repeat them below'
   expect(await screen.findByRole('region', { name: 'Hottest right now' })).toBeInTheDocument()
   expect(screen.getAllByText(/^Hot \d$/)).toHaveLength(3)
   expect(screen.getByText('Calm')).toBeInTheDocument()
+})
+
+test('a visitor sees the demo button before anything else on the home page, a user does not', async () => {
+  const hot = [1, 2, 3].map((id) => market({ id, title: 'Hot ' + id }))
+  const answers = { 'GET /markets': () => page([market({ id: 9 })]), 'GET /markets/hot': () => hot }
+  serve({ ...answers, 'GET /auth/me': guest })
+  const { unmount } = render(<App />)
+  const picks = await screen.findByRole('region', { name: 'Hottest right now' })
+  const demo = screen.getByRole('button', { name: 'Try the demo' })
+  expect(demo.compareDocumentPosition(picks) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  unmount()
+
+  serve({ ...answers, 'GET /auth/me': () => me() })
+  render(<App />)
+  await screen.findByTestId('balance')
+  await screen.findByRole('region', { name: 'Hottest right now' })
+  expect(screen.queryByRole('button', { name: 'Try the demo' })).not.toBeInTheDocument()
+})
+
+test('a game shows both teams, and a logo that does not load makes way for the next choice', async () => {
+  const game = market({ category: 'SPORTS', logoUrl: 'https://example.com/a.png', otherLogoUrl: 'https://example.com/b.png', imageUrl: 'https://example.com/league.png' })
+  markets(() => page([game]))
+  const { container } = render(<App />)
+  await screen.findByText(game.title)
+  const shown = () => [...container.querySelectorAll('article img')].map((img) => img.src.split('/').at(-1))
+  expect(shown()).toEqual(['a.png', 'b.png'])
+  fireEvent.error(container.querySelector('article img'))
+  expect(shown()).toEqual(['b.png'])
+  fireEvent.error(container.querySelector('article img'))
+  expect(shown()).toEqual(['league.png'])
+  fireEvent.error(container.querySelector('article img'))
+  expect(shown()).toEqual([])
 })

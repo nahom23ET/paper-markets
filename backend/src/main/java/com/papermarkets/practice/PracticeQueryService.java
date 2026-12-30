@@ -22,7 +22,7 @@ public class PracticeQueryService {
 
   private static final String MARKETS =
       """
-      SELECT p.id, p.market_id, m.title, m.category, m.yes_label, m.no_label, m.image_url,
+      SELECT p.id, p.market_id, m.title, m.category, m.yes_label, m.no_label, m.image_url, m.logo_url, m.other_logo_url,
              CASE WHEN p.status = 'SETTLED' THEN 'SETTLED' WHEN m.status = 'OPEN' THEN 'OPEN'
                   ELSE 'CLOSED' END AS status,
              m.closes_at, m.yes_payout, m.yes_bid AS real_yes_bid, m.yes_ask AS real_yes_ask,

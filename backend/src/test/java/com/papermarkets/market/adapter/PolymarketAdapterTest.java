@@ -73,6 +73,39 @@ class PolymarketAdapterTest {
     assertThat(m.yesPayout()).isNull();
   }
 
+  @ParameterizedTest
+  @CsvSource(
+      delimiter = '|',
+      textBlock =
+          """
+          Suns vs. Hawks: O/U 220   | Over  | Under | hawks | suns
+          Will Suns win on Dec 30?  | Yes   | No    | suns  |
+          Suns vs. Hawks            | Suns  | Hawks | suns  | hawks
+          Spread: Suns (-3.5)       | Suns  | Hawks | suns  | hawks
+          """)
+  void showsTheTeamsThatAMarketIsAbout(
+      String question, String yes, String no, String logo, String other) {
+    server
+        .reply(
+            200,
+            """
+            {"markets":[{"id":"42","question":"%s","outcomes":"[\\"%s\\", \\"%s\\"]",
+             "clobTokenIds":"[\\"111\\", \\"222\\"]","active":true,
+             "events":[{"id":"7","title":"Suns vs. Hawks","slug":"s","gameId":20024351}]}]}\
+            """
+                .formatted(question, yes, no))
+        .reply(
+            200,
+            """
+            [{"id":"7","title":"Suns vs. Hawks","teams":[
+              {"name":"Hawks","logo":"hawks"},{"name":"Suns","logo":"suns"}]}]\
+            """);
+    MarketSnapshot m = discover().getFirst();
+    assertThat(m.logoUrl()).isEqualTo(logo);
+    assertThat(m.otherLogoUrl()).isEqualTo(other);
+    assertThat(server.requests.get(1)).contains("id=7").contains("include_markets=false");
+  }
+
   @Test
   void followsTheCursorUpToThePageLimit() {
     server.reply(
