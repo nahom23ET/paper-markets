@@ -99,4 +99,4 @@ A box is ticked only after the behaviour was seen working, by a test or in the r
 - [x] A few letters can be replaced anywhere in a field, also when it is full
 - [x] An error disappears as soon as its field is changed, on sign-up and log-in
 - [x] An email address typed as a username is explained at once
-- [ ] Seen on the live site
+- [x] Seen on the live site
