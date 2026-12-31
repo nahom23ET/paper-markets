@@ -105,4 +105,4 @@ A box is ticked only after the behaviour was seen working, by a test or in the r
 - [x] Cost, profit and payout count only the shares that can be bought now, as the server does
 - [x] Profit and the total that comes back are separate numbers
 - [x] The loss when the prediction is wrong is shown before buying
-- [ ] Seen on the live site
+- [x] Seen on the live site
