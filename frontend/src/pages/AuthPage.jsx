@@ -8,6 +8,13 @@ const TEXT = {
   signup: { title: 'Create an account', button: 'Sign up', other: '/login', prompt: 'Have an account?', link: 'Log in' },
 }
 
+/** Says what is wrong with a new username while it is typed. A short one may just not be finished yet. */
+function usernameProblem(name) {
+  if (name.includes('@')) return 'Pick a username here, not an email address.'
+  if (/[^A-Za-z0-9_]/.test(name)) return 'Use only letters, digits and underscores.'
+  if (name.length > 20) return 'Use at most 20 characters. This has ' + name.length + '.'
+}
+
 const STEPS = 'M0 190H40V205H85V170H120V182H160V130H205V150H240V96H285V112H320V60H365V24H400'
 
 function Field({ label, error, hint, ...props }) {
@@ -40,9 +47,15 @@ export default function AuthPage({ mode }) {
   const location = useLocation()
   const submit = useAuthAction(mode)
   const [form, setForm] = useState({ username: '', password: '' })
-  const change = (e) => setForm({ ...form, [e.target.name]: e.target.value })
-  const errors = submit.error?.errors ?? {}
   const signup = mode === 'signup'
+  const username = form.username.trim()
+  const errors = { ...submit.error?.errors }
+  if (signup) errors.username = usernameProblem(username) ?? errors.username
+  // An answer about the old text says nothing about the new one.
+  const change = (e) => {
+    setForm({ ...form, [e.target.name]: e.target.value })
+    if (submit.isError) submit.reset()
+  }
 
   if (me.data) return <Navigate to={me.data.demo ? '/portfolio' : (location.state?.from ?? '/')} replace />
 
@@ -62,17 +75,17 @@ export default function AuthPage({ mode }) {
         className="mt-4 space-y-4"
         onSubmit={(e) => {
           e.preventDefault()
-          submit.mutate(form)
+          submit.mutate({ ...form, username })
         }}
       >
-        <Field label="Username" name="username" required maxLength={20} autoComplete="username"
+        <Field label="Username" name="username" required autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false}
           value={form.username} onChange={change} error={errors.username}
           hint={signup ? '3 to 20 letters, digits or underscores. Shown on the leaderboard.' : undefined} />
-        <Field label="Password" name="password" type="password" required maxLength={72}
+        <Field label="Password" name="password" type="password" required
           autoComplete={signup ? 'new-password' : 'current-password'}
           value={form.password} onChange={change} error={errors.password}
           hint={signup ? 'At least 10 characters.' : undefined} />
-        {submit.isError && Object.keys(errors).length === 0 && (
+        {submit.isError && Object.keys(submit.error.errors ?? {}).length === 0 && (
           <p role="alert" className="text-no text-sm">
             {submit.error.message}
           </p>

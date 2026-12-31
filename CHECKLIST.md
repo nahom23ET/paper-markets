@@ -94,3 +94,9 @@ A box is ticked only after the behaviour was seen working, by a test or in the r
 - [x] No page offers a demo, and the server refuses to open one
 - [x] A visitor sees "Create an account" at the top of the home page, before any market
 - [x] Seen on the live site
+
+## 16. Correcting a typo when signing up (reported by Nahom)
+- [x] A few letters can be replaced anywhere in a field, also when it is full
+- [x] An error disappears as soon as its field is changed, on sign-up and log-in
+- [x] An email address typed as a username is explained at once
+- [ ] Seen on the live site

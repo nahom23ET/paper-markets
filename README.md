@@ -88,7 +88,7 @@ For development you need JDK 25 and Node 26. The commands are in [CLAUDE.md](CLA
 |---|---|---|
 | Backend unit tests | 62 | Every push |
 | Backend integration tests on a real PostgreSQL | 88 | Every push |
-| Frontend tests | 42 | Every push |
+| Frontend tests | 45 | Every push |
 | Browser tests against live exchange data | 5 | By hand, because they depend on the exchanges |
 
 One integration test sends 320 random orders from 8 users at once, and then checks that no credit appeared or
