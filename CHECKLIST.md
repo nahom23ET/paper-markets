@@ -100,3 +100,9 @@ A box is ticked only after the behaviour was seen working, by a test or in the r
 - [x] An error disappears as soon as its field is changed, on sign-up and log-in
 - [x] An email address typed as a username is explained at once
 - [x] Seen on the live site
+
+## 17. Payouts on the trade screen (reported by Nahom)
+- [x] Cost, profit and payout count only the shares that can be bought now, as the server does
+- [x] Profit and the total that comes back are separate numbers
+- [x] The loss when the prediction is wrong is shown before buying
+- [ ] Seen on the live site

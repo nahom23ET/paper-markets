@@ -90,3 +90,27 @@ test('an unknown market offers a way back instead of trying again', async () => 
   expect(await screen.findByRole('link', { name: 'Back to markets' })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
 })
+
+test('the ticket separates profit from what comes back, and counts only the shares on offer', async () => {
+  serve(routes())
+  render(<App />)
+  const shares = await screen.findByLabelText('Shares')
+  const value = (label) => screen.getByText(label).nextElementSibling
+  await screen.findByRole('button', { name: 'Buy Yes' })
+  expect(value('Cost')).toHaveTextContent(/^4\.20$/)
+  expect(value('Profit if Yes')).toHaveTextContent(/^\+5\.80$/)
+  expect(value('Total back if Yes')).toHaveTextContent(/^10\.00$/)
+  expect(value('Loss if No')).toHaveTextContent(/^-4\.20$/)
+
+  await userEvent.clear(shares)
+  await userEvent.type(shares, '500')
+  expect(screen.getByText(/^Only 30 of 500 shares can be bought/)).toBeInTheDocument()
+  expect(value('Cost')).toHaveTextContent(/^12\.60$/)
+  expect(value('Profit if Yes')).toHaveTextContent(/^\+17\.40$/)
+  expect(value('Total back if Yes')).toHaveTextContent(/^30\.00$/)
+
+  await userEvent.click(screen.getByRole('button', { name: 'Sell' }))
+  expect(screen.getByText(/^Only 50 of 500 shares can be sold/)).toBeInTheDocument()
+  expect(value('You receive')).toHaveTextContent(/^20\.00$/)
+  expect(screen.queryByText('Profit if Yes')).not.toBeInTheDocument()
+})

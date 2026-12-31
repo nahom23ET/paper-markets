@@ -4,7 +4,7 @@ import { Link, useLocation } from 'react-router'
 import { api } from '../lib/api.js'
 import { useMe, useRefreshMine } from '../lib/auth.js'
 import { bestLevel } from '../lib/book.js'
-import { formatCredits, formatPrice, formatQuantity, formatSigned } from '../lib/format.js'
+import { formatCredits, formatPrice, formatQuantity, formatSigned, roundPrice } from '../lib/format.js'
 import { Button, Panel } from './ui.jsx'
 
 const toggle = 'flex-1 min-h-11 rounded-xl px-3 py-2 text-sm font-semibold transition-colors '
@@ -43,7 +43,10 @@ export default function TradeTicket({ market, book, outcome, onOutcome, held }) 
   const level = bestLevel(book, outcome, side)
   const shares = Number(quantity)
   const valid = shares > 0 && /^\d+(\.\d{1,2})?$/.test(quantity)
-  const total = level && valid ? level.price * shares : null
+  // The server fills at most what is on offer at the best price, in hundredths of a share.
+  const offered = level ? Math.floor(roundPrice(level.size * 100)) / 100 : 0
+  const filled = level && valid ? Math.min(shares, offered) : null
+  const total = filled == null ? null : level.price * filled
   const open = market.status === 'OPEN'
 
   const trade = useMutation({
@@ -119,11 +122,18 @@ export default function TradeTicket({ market, book, outcome, onOutcome, held }) 
           <Row label="You hold">{formatQuantity(held[outcome] ?? 0)}</Row>
           {side === 'BUY' && (
             <div className="border-line mt-3 flex items-end justify-between gap-3 border-t pt-3">
-              <dt className="text-muted min-w-0">Paid out if {labels[outcome]}</dt>
-              <dd className="text-yes text-2xl leading-none font-semibold tabular-nums">{valid ? formatCredits(shares) : '-'}</dd>
+              <dt className="text-muted min-w-0">Profit if {labels[outcome]}</dt>
+              <dd className="text-yes text-2xl leading-none font-semibold tabular-nums">{formatSigned(filled == null ? null : filled - total)}</dd>
             </div>
           )}
+          {side === 'BUY' && <Row label={'Total back if ' + labels[outcome]}>{formatCredits(filled)}</Row>}
+          {side === 'BUY' && <Row label={'Loss if ' + labels[outcome === 'YES' ? 'NO' : 'YES']}>{formatSigned(total == null ? null : -total)}</Row>}
         </dl>
+        {filled != null && filled < shares && (
+          <p className="bg-raised rounded-lg p-3 text-sm">
+            Only {formatQuantity(filled)} of {formatQuantity(shares)} shares can be {side === 'BUY' ? 'bought' : 'sold'} at this price right now. The numbers above are for {formatQuantity(filled)}.
+          </p>
+        )}
         {!open ? (
           <p className="text-muted text-sm">This market is not open for trading.</p>
         ) : me.data ? (
