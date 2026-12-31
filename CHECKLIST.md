@@ -106,3 +106,8 @@ A box is ticked only after the behaviour was seen working, by a test or in the r
 - [x] Profit and the total that comes back are separate numbers
 - [x] The loss when the prediction is wrong is shown before buying
 - [x] Seen on the live site
+
+## 18. Open pages update by themselves (after an old tab hid a fix from Nahom)
+- [x] Coming back to a tab, or opening another page, loads a new release
+- [x] Nobody is interrupted while typing
+- [ ] Seen on the live site

@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigationType } from 'react-rou
 import { Icon } from './icons.jsx'
 import WakingUp from './WakingUp.jsx'
 import { useAuthAction, useMe } from '../lib/auth.js'
+import { useNewestVersion } from '../lib/version.js'
 import { formatCredits } from '../lib/format.js'
 
 const LINKS = [
@@ -55,6 +56,7 @@ function useScrollToTop() {
 }
 
 export default function Layout() {
+  useNewestVersion()
   useScrollToTop()
   return (
     <div className="flex min-h-screen flex-col max-lg:pb-16">
